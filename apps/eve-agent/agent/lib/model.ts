@@ -20,8 +20,11 @@ import { modelState, processHint } from './model-state.ts';
  * EVE_MODEL_RECOVER_MINUTES, EVE_MODEL_TIMEOUT_MS.
  */
 
-/** Bionic keeps this model loaded all the time (Mac mini Monitor's keep-loaded list), with a 65,536-token context. */
-const DEFAULT_MODEL = 'bionic/qwen3.8-9b-heretic-uncensored-mtplx';
+/**
+ * Qwen4 35B A3B: Bionic keeps it loaded on the GPU all the time, with a 32,768-token context, about 44 tokens/s,
+ * reasoning in `reasoning_content` and JSON tool calls. It replaced Qwen3.8 9B on 2026-12-09.
+ */
+const DEFAULT_MODEL = 'bionic/qwen4-35b-a3b-gsq-rco';
 
 /**
  * `netbench-eve` is `qwen3.5:9b-mlx` with `num_ctx 32768` (apps/eve-agent/ollama/Modelfile). Ollama's OpenAI endpoint
@@ -31,7 +34,7 @@ const DEFAULT_FALLBACKS = ['ollama/netbench-eve'];
 
 /** Context windows (tokens) as each engine serves them. Unknown ids fall back to EVE_CONTEXT_TOKENS. */
 const CONTEXT_WINDOW: Record<string, number> = {
-  'bionic/qwen3.8-9b-heretic-uncensored-mtplx': 65_536,
+  'bionic/qwen4-35b-a3b-gsq-rco': 32_768,
   'ollama/netbench-eve': 32_768,
   'ollama/qwen3.5:9b-mlx': 8_192,
 };
@@ -68,7 +71,7 @@ const fallbacks = process.env.EVE_FALLBACK_MODELS === undefined ? DEFAULT_FALLBA
 export const MODEL_CHAIN: readonly string[] = [...new Set([EVE_MODEL, ...fallbacks])];
 
 /** Upper bound for the context window Eve assumes (compaction starts at 80 % of it). */
-export const EVE_CONTEXT_TOKENS = Math.max(16_000, Number(process.env.EVE_CONTEXT_TOKENS) || 65_536);
+export const EVE_CONTEXT_TOKENS = Math.max(16_000, Number(process.env.EVE_CONTEXT_TOKENS) || 32_768);
 
 /** After this long on a fallback model, the session tries the primary again. */
 export const EVE_MODEL_RECOVER_MS = Math.max(1, Number(process.env.EVE_MODEL_RECOVER_MINUTES) || 15) * 60_000;

@@ -32,7 +32,7 @@ Las tres piezas son proyectos de una plataforma de hosting propia, en un Mac min
 | API | `netbench-api`, backend | `https://netbench-api.cristiancode.dev` | Cloudflare → Tailscale Funnel → el Mac |
 | Base de datos | Neon, proyecto `netbench` | | `sql/schema.sql`, aplicado por la API al arrancar |
 
-Los modelos de Eve también corren en ese Mac: Bionic con Qwen3.8 9B (siempre cargado) y, de respaldo, Ollama con `netbench-eve`. Ver [Eve](./18-eve.md#los-modelos).
+Los modelos de Eve también corren en ese Mac: Bionic con Qwen4 35B A3B (`qwen4-35b-a3b-gsq-rco`, siempre cargado) y, de respaldo, Ollama con `netbench-eve`. Ver [Eve](./18-eve.md#los-modelos).
 
 ### La web
 

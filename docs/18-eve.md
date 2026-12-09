@@ -52,10 +52,11 @@ Ningún mensaje sale del Mac: eve llama a dos motores locales por su API compati
 
 | Orden | Motor | Modelo | Contexto |
 | --- | --- | --- | --- |
-| Principal | Bionic (la app de LM Studio), `127.0.0.1:1235` | `qwen3.8-9b-heretic-uncensored-mtplx` | 65.536 tokens |
+| Principal | Bionic (la app de LM Studio), `127.0.0.1:1235` | `qwen4-35b-a3b-gsq-rco` (Qwen4 35B A3B) | 32.768 tokens |
 | Respaldo | Ollama, `127.0.0.1:11434` | `netbench-eve` (`qwen3.5:9b-mlx` con 32.768 tokens de contexto) | 32.768 tokens |
 
-- **Por qué Bionic primero.** Su 9B está siempre cargado (el monitor del Mac lo vuelve a cargar si alguien lo descarga) y ocupa unos 5,5 GB. El de Ollama se carga al pedirlo y ocupa unos 11 GB con ese contexto.
+- **Por qué Bionic primero.** Qwen4 35B A3B está siempre cargado en la GPU, responde a unos 44 tokens/s, deja el razonamiento en `reasoning_content` y hace llamadas a herramientas en JSON. El de Ollama solo se carga si Bionic falla (y entonces Qwen4 no está en memoria) y ocupa unos 11 GB con ese contexto.
+- **Antes, Qwen3.8 9B.** Hasta el 9 de diciembre de 2026 el principal era `qwen3.8-9b-heretic-uncensored-mtplx` (65.536 tokens). El dueño lo retiró ese día y se cambió a Qwen4.
 - **Por qué `netbench-eve` y no `qwen3.5:9b-mlx` sin más.** La API compatible con OpenAI de Ollama ignora el tamaño de contexto que se le pida y sirve 8.192 tokens, menos que el primer mensaje de Eve (unos 9.300). `apps/eve-agent/ollama/Modelfile` crea una variante con los mismos pesos, sin copiarlos: `ollama create netbench-eve -f apps/eve-agent/ollama/Modelfile`.
 - **Cómo cambia de modelo.** Si un paso falla (el motor no responde, el modelo no está cargado), un hook de eve avanza al siguiente y lo recuerda por sesión; el principal se vuelve a probar a los 15 minutos. Una conexión rechazada falla en 5 segundos, así que un Bionic parado pasa a Ollama enseguida.
 - **Esperas largas.** Cada motor atiende una petición a la vez. Una llamada espera hasta 15 minutos el primer byte (`EVE_MODEL_TIMEOUT_MS`), en vez de los 5 de Node.
@@ -76,7 +77,7 @@ Siete conversaciones con un modelo de verdad comprueban que Eve nombra la causa 
 ## Límites
 
 - El cajón entiende negrita, código y bloques de código (`eve-markdown.ts`, que escapa todo antes); una tabla o un título saldrían como texto, así que las instrucciones de Eve le piden no usarlos.
-- **Es lento.** Un arreglo de varios pasos tarda unos dos minutos y medio con un 9B local (medido el 19 de noviembre: nueve pasos, de 12.000 a 21.000 tokens de entrada cada uno), frente a unos segundos con los modelos en la nube de antes. El primer paso es el más lento, porque el motor procesa todo el contexto.
+- **Es lento.** Un arreglo de varios pasos tardaba unos dos minutos y medio con el 9B local (medido el 19 de noviembre: nueve pasos, de 12.000 a 21.000 tokens de entrada cada uno), frente a unos segundos con los modelos en la nube de antes; Qwen4 35B A3B (desde el 9 de diciembre) genera a unos 44 tokens/s y no se ha vuelto a medir. El primer paso es el más lento, porque el motor procesa todo el contexto.
 - **Una conversación a la vez.** Si dos personas preguntan a la vez, la segunda espera a que acabe la primera.
 - **Acierta menos que un modelo grande.** En la prueba de la puerta de enlace equivocada, los dos modelos encontraron la causa y Check pasó, pero Bionic probó antes comandos de Cisco en un PC con Linux. Los evals sin laboratorio abierto fallan más (ver [Testing · Eve y navegador](./15-testing-e2e.md)).
 - **Depende del Mac.** Si está apagado o los dos motores están parados, el cajón enseña el error; el resto de la web sigue funcionando si la API responde.

@@ -32,7 +32,7 @@ Eve es un modelo de lenguaje, y un modelo puede equivocarse o ser engañado. Sus
 
 Eve usó modelos en la nube por el AI Gateway de Vercel hasta noviembre de 2026. Ese camino dependía de un plan gratuito que cambia sin avisar (el 18 de noviembre los seis modelos de la cadena salieron de él y Eve dejó de responder) y de una cuenta de Vercel. Ahora Eve usa dos motores locales del mismo Mac, Bionic y Ollama: no cuesta nada, ningún mensaje sale del Mac y no hay cuenta que mantener.
 
-El precio es la calidad y el tiempo. Un 9B tarda un par de minutos en un arreglo de varios pasos y acierta menos que un modelo grande, y el Mac atiende una conversación a la vez. Para una demo de portafolio se aceptó; si hiciera falta velocidad, `EVE_MODEL` y `EVE_FALLBACK_MODELS` permiten otra cadena sin tocar código. Ver [Eve](./18-eve.md#los-modelos).
+El precio es la calidad y el tiempo. Un modelo local tarda más y acierta menos que uno grande en la nube (con el 9B que hubo hasta el 9 de diciembre de 2026, un par de minutos por arreglo de varios pasos; desde entonces es Qwen4 35B A3B), y el Mac atiende una conversación a la vez. Para una demo de portafolio se aceptó; si hiciera falta velocidad, `EVE_MODEL` y `EVE_FALLBACK_MODELS` permiten otra cadena sin tocar código. Ver [Eve](./18-eve.md#los-modelos).
 
 ## Un proyecto por pieza, del mismo repositorio
 

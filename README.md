@@ -40,7 +40,7 @@ npm run dev             # API :3001 + UI :4200 + Eve :4010
 
 - UI: http://localhost:4200
 - API: http://localhost:3001/api/health
-- Eve: local `eve dev` on `:4010` uses the same local models as production: Bionic (LM Studio's app) on `:1235` with Qwen3.8 9B, then Ollama on `:11434` with `netbench-eve`. No keys, no sign-in. Tools talk to Nest on `:3001`, not production.
+- Eve: local `eve dev` on `:4010` uses the same local models as production: Bionic (LM Studio's app) on `:1235` with Qwen4 35B A3B (`qwen4-35b-a3b-gsq-rco`), then Ollama on `:11434` with `netbench-eve`. No keys, no sign-in. Tools talk to Nest on `:3001`, not production.
 
 Guest mode works without an account; the lab is saved in this browser and restored on reload. Sign in to keep it on your account and other devices. Accounts are email and password.
 
@@ -79,7 +79,7 @@ All three apps are projects on the owner's own hosting platform, on a Mac mini, 
 
 The two processes are reached through Cloudflare and Tailscale Funnel. That path is HTTP only, so production has no WebSocket: the web app polls the session state every 1.5 s (`apps/web/src/app/api.ts`). Localhost keeps the socket. The API also runs on any always-on Node ≥ 24 host: `apps/api/Dockerfile` (repo root as context), env `PORT`, `JWT_SECRET`, `DATABASE_URL`.
 
-Eve's models run on the same Mac: Bionic first, Ollama as the fallback (`apps/eve-agent/agent/lib/model.ts`). A multi-step fix takes about two and a half minutes on a 9B model, and the engines answer one conversation at a time.
+Eve's models run on the same Mac: Bionic first, Ollama as the fallback (`apps/eve-agent/agent/lib/model.ts`). The primary is Qwen4 35B A3B on Bionic (about 44 tokens/s; until 2026-12-09 a 9B, where a multi-step fix took about two and a half minutes), and the engines answer one conversation at a time.
 
 Health:
 - API `GET https://netbench-api.cristiancode.dev/api/health` (`version` is the deployed commit; `eveTools: true`)
