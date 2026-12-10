@@ -48,26 +48,26 @@ Las 7 habilidades (`agent/skills/`) son notas en Markdown que Eve carga según e
 
 ## Los modelos
 
-Ningún mensaje sale del Mac: eve llama a dos motores locales por su API compatible con OpenAI (el paquete `@ai-sdk/openai-compatible`), sin claves.
+Ningún mensaje sale del Mac: eve llama a un motor local por su API compatible con OpenAI (el paquete `@ai-sdk/openai-compatible`), sin claves.
 
-| Orden | Motor | Modelo | Contexto |
-| --- | --- | --- | --- |
-| Principal | Bionic (la app de LM Studio), `127.0.0.1:1235` | `qwen4-35b-a3b-gsq-rco` (Qwen4 35B A3B) | 32.768 tokens |
-| Respaldo | Ollama, `127.0.0.1:11434` | `netbench-eve` (`qwen3.5:9b-mlx` con 32.768 tokens de contexto) | 32.768 tokens |
+| Motor | Modelo | Contexto que Eve usa |
+| --- | --- | --- |
+| Bionic (la app de LM Studio), `127.0.0.1:1235` | `qwen4-35b-a3b-gsq-rco` (Qwen4 35B A3B) | 32.768 tokens |
 
-- **Por qué Bionic primero.** Qwen4 35B A3B está siempre cargado en la GPU, responde a unos 44 tokens/s, deja el razonamiento en `reasoning_content` y hace llamadas a herramientas en JSON. El de Ollama solo se carga si Bionic falla (y entonces Qwen4 no está en memoria) y ocupa unos 11 GB con ese contexto.
+- **Por qué Qwen4 en Bionic.** Está siempre cargado en la GPU, responde a unos 44 tokens/s, deja el razonamiento en `reasoning_content` y hace llamadas a herramientas en JSON.
 - **Antes, Qwen3.8 9B.** Hasta el 9 de diciembre de 2026 el principal era `qwen3.8-9b-heretic-uncensored-mtplx` (65.536 tokens). El dueño lo retiró ese día y se cambió a Qwen4.
-- **Por qué `netbench-eve` y no `qwen3.5:9b-mlx` sin más.** La API compatible con OpenAI de Ollama ignora el tamaño de contexto que se le pida y sirve 8.192 tokens, menos que el primer mensaje de Eve (unos 9.300). `apps/eve-agent/ollama/Modelfile` crea una variante con los mismos pesos, sin copiarlos: `ollama create netbench-eve -f apps/eve-agent/ollama/Modelfile`.
-- **Cómo cambia de modelo.** Si un paso falla (el motor no responde, el modelo no está cargado), un hook de eve avanza al siguiente y lo recuerda por sesión; el principal se vuelve a probar a los 15 minutos. Una conexión rechazada falla en 5 segundos, así que un Bionic parado pasa a Ollama enseguida.
-- **Esperas largas.** Cada motor atiende una petición a la vez. Una llamada espera hasta 15 minutos el primer byte (`EVE_MODEL_TIMEOUT_MS`), en vez de los 5 de Node.
-- `EVE_MODEL`, `EVE_FALLBACK_MODELS` (entradas `bionic/<modelo>` u `ollama/<modelo>`), `EVE_BIONIC_URL` y `EVE_OLLAMA_URL` cambian la cadena sin tocar código.
+- **Sin Ollama desde el 10 de diciembre de 2026.** Hasta entonces el respaldo era `netbench-eve` en Ollama (`qwen3.5:9b-mlx` con 32.768 tokens). Al cargarse, sus 9 GB se sumaban a Qwen4, que ya llena la GPU, y el Mac tiraba de swap; el dueño pasó todas las apps del Mac a Bionic.
+- **Por qué 32.768 y no 65.536.** Bionic tiene un solo contexto de 65.536 tokens repartido entre todas las peticiones a la vez (4 huecos), y OpenCode suele usar unos 50.000. Eve compacta la conversación al 80 % de su ventana: con 65.536 llegaría a unos 52.000 tokens y no cabría junto a OpenCode. Con 32.768 compacta hacia los 26.000; el primer mensaje tiene unos 9.300.
+- **Si Bionic no puede.** Antes de cada llamada Eve pregunta a Bionic por sus modelos (5 segundos como mucho). Si no responde, está parado o colgado, el paso falla enseguida con «The local model is unavailable (Bionic: …)», en vez de esperar minutos. Si Bionic responde que el contexto está lleno, que está ocupado o que su motor falló («Compute error»), Eve lo intenta una vez más a los 3 segundos y después da un error claro. La web reintenta el turno tres veces y luego enseña ese mensaje.
+- **Esperas.** Una llamada espera hasta 5 minutos el primer byte y entre trozos (`EVE_MODEL_TIMEOUT_MS`), porque Bionic atiende 4 peticiones a la vez y pone en cola las demás.
+- `EVE_MODEL`, `EVE_BIONIC_URL` y `EVE_FALLBACK_MODELS` (otros modelos de Bionic; vacío por defecto) cambian el modelo sin tocar código. Una entrada `ollama/…` se ignora con un aviso.
 
 Hasta el 20 de noviembre de 2026 Eve vivía en Vercel y usaba modelos en la nube por el AI Gateway. El 18 de noviembre dejó de responder porque los seis modelos de su cadena habían salido del plan gratuito; dos días después pasó a modelos locales.
 
 ## Cómo se recupera
 
 - **La API falla**: `nest.ts` reintenta dos veces con espera creciente ante errores de red, tiempo agotado, 429 y 5xx, y respeta `Retry-After`. Cada error lleva un tipo (`route-missing`, `stale-session`, `rate-limit`…) y una instrucción para el modelo. `route-missing` significa que la API desplegada es más antigua que Eve.
-- **El modelo falla**: la web reintenta el turno hasta 3 veces (2, 5 y 12 segundos) en la misma sesión de eve, para no perder el historial ni la rotación de modelos.
+- **El modelo falla**: la web reintenta el turno hasta 3 veces (2, 5 y 12 segundos) en la misma sesión de eve, para no perder el historial.
 - **El stream se corta**: la web se reconecta desde el último evento hasta 6 veces, sin duplicar mensajes.
 
 ## Evals

@@ -21,7 +21,7 @@ npm test -w @netbench/engine      # 64, sin nada levantado
 npm test -w @netbench/api         # 37, la aplicación Nest en memoria
 npm run build -w @netbench/engine # tsc --noEmit
 npm run build -w @netbench/api    # tsc --noEmit
-cd apps/eve-agent && npx eve eval --max-concurrency 1 # los 7 evals; Bionic u Ollama y la API en :3001
+cd apps/eve-agent && npx eve eval --max-concurrency 1 # los 7 evals; Bionic y la API en :3001
 ```
 
 ## Convenciones

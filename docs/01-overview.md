@@ -15,7 +15,7 @@ Tiene cuatro partes:
 - **El motor** (`packages/engine`): un simulador de eventos discretos en TypeScript puro. Reenvía tramas y paquetes, ejecuta la terminal de cada equipo y comprueba los objetivos de cada laboratorio.
 - **La API** (`apps/api`): NestJS. Mantiene un motor por sesión abierta en un proceso de Node que no se apaga, y guarda cuentas y laboratorios en Postgres.
 - **La web** (`apps/web`): Angular 22 sin Zone.js y Tailwind 4. El lienzo, la terminal, el inspector de paquetes y el cajón de Eve.
-- **Eve** (`apps/eve-agent`): un agente de [eve](https://www.npmjs.com/package/eve) con modelos locales (Bionic y Ollama), en el mismo Mac que la API, con herramientas que llaman a la API.
+- **Eve** (`apps/eve-agent`): un agente de [eve](https://www.npmjs.com/package/eve) con un modelo local (Bionic), en el mismo Mac que la API, con herramientas que llaman a la API.
 
 ## Qué lo hace distinto
 
@@ -41,7 +41,7 @@ El motor es la única fuente de verdad. La web nunca decide si un paquete llega:
 | Motor | TypeScript 5.9 sin dependencias de ejecución, módulos ES |
 | API | NestJS 11 sobre Express, `ws` para el socket local, `jsonwebtoken`, `bcryptjs`, `pg` |
 | Web | Angular 22.1, signals y sin Zone.js, Tailwind CSS 4.3, TypeScript 6.0 |
-| Instructor | eve 0.47 con modelos locales: Qwen4 35B A3B en Bionic y, de respaldo, Qwen3.5 9B en Ollama |
+| Instructor | eve 0.47 con un modelo local: Qwen4 35B A3B en Bionic |
 | Datos | Postgres en Neon: usuarios y laboratorios guardados |
 | Pruebas | Vitest 3 y Supertest; evals de eve |
 | Despliegue | Una plataforma de hosting propia en un Mac: la web como sitio estático en Cloudflare Pages, la API y Eve como procesos detrás de Cloudflare |

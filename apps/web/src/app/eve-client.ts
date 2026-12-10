@@ -47,7 +47,7 @@ const RETRY_DELAYS = [2000, 5000, 12_000];
 /** Stream reconnects (with backoff) before giving up on a live turn. */
 const MAX_STREAM_RECONNECTS = 6;
 const STREAM_BACKOFF = [1000, 2000, 4000, 8000, 12_000, 15_000];
-/** Codes eve uses when the model call itself failed; the host rotates models, so a re-send is worth it. */
+/** Codes eve uses when the model call itself failed (Bionic down, full or busy); a re-send is worth it. */
 const MODEL_FAILURE_RE = /MODEL|PROVIDER|GATEWAY|UPSTREAM|TIMEOUT|RATE|429|5\d\d/i;
 /** A rejected caller will not succeed on retry. */
 const AUTH_FAILURE_RE = /no credentials|authentication failed|unauthorized|\b401\b/i;
@@ -287,7 +287,7 @@ export class EveClient {
       this.retries++;
       this.retrying.set(this.retries);
       this.retryAt.set(Date.now() + delay);
-      const why = MODEL_FAILURE_RE.test(msg) ? 'The Agent’s model call failed; the host switches model and retries' : `The Agent hit an error (${msg}). Retrying`;
+      const why = MODEL_FAILURE_RE.test(msg) ? 'The Agent’s local model did not answer; retrying' : `The Agent hit an error (${msg}). Retrying`;
       this.note(`${why} ${this.retries}/${MAX_RETRIES} in ${Math.round(delay / 1000)} s…`);
       if (this.retryTimer) clearTimeout(this.retryTimer);
       this.retryTimer = setTimeout(() => {

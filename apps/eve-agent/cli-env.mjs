@@ -1,7 +1,7 @@
 /**
  * Shared helpers for running Eve on this machine.
  * Production: the hosting platform on the M6 Mac, project `netbench-eve`, https://netbench-eve.cristiancode.dev.
- * Models: Bionic (:1235) first, then Ollama (:11434), both on loopback. See agent/lib/model.ts.
+ * Model: Bionic (:1235) on loopback, nothing else (no Ollama since 2026-12-10). See agent/lib/model.ts.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -37,11 +37,10 @@ export function loadEveEnv() {
   }
 }
 
-/** Which local model engines answer. Eve still starts without them; its first step then fails over or errors. */
+/** Whether Bionic answers. Eve still starts without it; its first step then says the local model is unavailable. */
 export async function checkEngines() {
   const engines = [
-    ['Bionic', (process.env.EVE_BIONIC_URL || 'http://127.0.0.1:1235/v1') + '/models'],
-    ['Ollama', (process.env.EVE_OLLAMA_URL || 'http://127.0.0.1:11434/v1') + '/models'],
+    ['Bionic', (process.env.EVE_BIONIC_URL || 'http://127.0.0.1:1235/v1').replace(/\/+$/, '') + '/models'],
   ];
   for (const [name, url] of engines) {
     try {

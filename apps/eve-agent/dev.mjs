@@ -1,5 +1,5 @@
 /**
- * Local Eve: the same local models as production (Bionic, then Ollama) and a local Nest on :3001.
+ * Local Eve: the same local model as production (Bionic) and a local Nest on :3001.
  * Listens on 4010 (Angular proxy / documented port), not eve's bare default 2000.
  */
 import { checkEngines, loadEveEnv, run } from './cli-env.mjs';

@@ -23,7 +23,7 @@ npm run dev:api                 # la API en :3001
 cd apps/eve-agent && npx eve eval --max-concurrency 1
 ```
 
-Necesitan Bionic u Ollama en el mismo Mac y tardan unos minutos cada uno, así que no corren en cada despliegue. Van de uno en uno (`--max-concurrency 1`): el motor atiende una petición a la vez, y en paralelo las últimas esperan tanto que fallan. Los seis primeros escenarios tienen además su versión sin modelo en los tests del [motor](./13-testing-unit.md) y de la [API](./14-testing-integration.md).
+Necesitan Bionic en el mismo Mac y tardan unos minutos cada uno, así que no corren en cada despliegue. Van de uno en uno (`--max-concurrency 1`): Bionic comparte su contexto de 64K entre todas las apps del Mac, y en paralelo las últimas esperan tanto que fallan. Los seis primeros escenarios tienen además su versión sin modelo en los tests del [motor](./13-testing-unit.md) y de la [API](./14-testing-integration.md).
 
 ### Con modelos locales
 

@@ -6,19 +6,18 @@ title: Puesta en marcha y despliegue
 
 ## En local
 
-Node 24, y en el mismo Mac Bionic (la app de LM Studio, en `:1235`) u Ollama (`:11434`).
+Node 24, y en el mismo Mac Bionic (la app de LM Studio, en `:1235`).
 
 ```bash
 cp .env.example .env      # JWT_SECRET; DATABASE_URL es opcional
 npm install
 npm test                  # motor y API
-ollama create netbench-eve -f apps/eve-agent/ollama/Modelfile   # una vez, para el respaldo de Ollama
 npm run dev               # API :3001, web :4200, Eve :4010
 ```
 
 - Web: http://localhost:4200. En localhost usa `/api` y el WebSocket por el proxy de Angular (`proxy.conf.json`).
 - API: http://localhost:3001/api/health.
-- Eve local usa los mismos modelos locales que producción y llama a la API de `:3001`. `npm run dev` dice al arrancar si Bionic y Ollama responden. No hay claves ni inicio de sesión.
+- Eve local usa el mismo modelo local que producción y llama a la API de `:3001`. `npm run dev` dice al arrancar si Bionic responde. No hay claves ni inicio de sesión.
 - Sin `DATABASE_URL`, cuentas y laboratorios viven en memoria.
 
 ## Producción
@@ -32,7 +31,7 @@ Las tres piezas son proyectos de una plataforma de hosting propia, en un Mac min
 | API | `netbench-api`, backend | `https://netbench-api.cristiancode.dev` | Cloudflare → Tailscale Funnel → el Mac |
 | Base de datos | Neon, proyecto `netbench` | | `sql/schema.sql`, aplicado por la API al arrancar |
 
-Los modelos de Eve también corren en ese Mac: Bionic con Qwen4 35B A3B (`qwen4-35b-a3b-gsq-rco`, siempre cargado) y, de respaldo, Ollama con `netbench-eve`. Ver [Eve](./18-eve.md#los-modelos).
+El modelo de Eve también corre en ese Mac: Bionic con Qwen4 35B A3B (`qwen4-35b-a3b-gsq-rco`, siempre cargado), sin respaldo en Ollama desde el 10 de diciembre de 2026. Ver [Eve](./18-eve.md#los-modelos).
 
 ### La web
 
@@ -86,10 +85,11 @@ Después, en https://netbench.cristiancode.dev/: el pie dice **Connected**, un `
 
 ### Con Docker, en cualquier otro sitio
 
-`apps/api/Dockerfile` (contexto: la raíz del repositorio) construye solo la API sobre `node:24-slim`. Variables: `PORT`, `JWT_SECRET`, `DATABASE_URL`. `apps/web/Dockerfile` sirve la web con nginx. Eve no tiene imagen: necesita Bionic u Ollama en la misma máquina.
+`apps/api/Dockerfile` (contexto: la raíz del repositorio) construye solo la API sobre `node:24-slim`. Variables: `PORT`, `JWT_SECRET`, `DATABASE_URL`. `apps/web/Dockerfile` sirve la web con nginx. Eve no tiene imagen: necesita Bionic en la misma máquina.
 
 ## Historia del despliegue
 
 - **Septiembre de 2026**: la API vivía en Railway, en un plan de prueba, y Railway no se enteraba de los pushes (la app de GitHub había perdido acceso), así que cada despliegue era una llamada a mano a su API. La web y Eve estaban en Vercel, y Eve usaba modelos en la nube a través del AI Gateway de Vercel.
 - **18 de noviembre de 2026**: el servicio de Railway ya no existía («Application not found») y la demo se quedó sin API. La API pasó a la plataforma de hosting propia, con despliegue en cada push, y la web pasó a leer el estado por HTTP.
 - **20 de noviembre de 2026**: la web y Eve dejaron Vercel. Eve corre en el mismo Mac con modelos locales (Bionic y Ollama), y la web es un sitio estático en Cloudflare Pages. La plataforma de hosting aprendió a enlazar varios proyectos al mismo repositorio para que cupieran los tres.
+- **10 de diciembre de 2026**: Eve dejó Ollama y usa solo Bionic. Cuando una app llamaba al 9B de Ollama, se cargaban 9 GB al lado de Qwen4, que ya llena la GPU, y el Mac tiraba de swap; el dueño pasó todas las apps del Mac a Bionic.

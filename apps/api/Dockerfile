@@ -1,5 +1,5 @@
 # The API on any always-on host with Docker (build context: the repository root). Production runs on the hosting
-# platform on the M6 Mac instead (HANDOFF §11); Eve is a separate process there, next to Bionic and Ollama.
+# platform on the M6 Mac instead (HANDOFF §11); Eve is a separate process there, next to Bionic.
 FROM node:24-slim
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./

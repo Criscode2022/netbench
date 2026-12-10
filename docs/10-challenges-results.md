@@ -38,7 +38,7 @@ Al revisar la API antes de volver a publicarla apareció `POST /auth/magic`: com
 
 En noviembre de 2026 Eve se quedó sin modelos (los de su cadena salieron del plan gratuito del AI Gateway) y se decidió dejar Vercel. Pasar a los modelos locales del Mac trajo cuatro problemas:
 
-- **El contexto de Ollama.** Su API compatible con OpenAI ignora el tamaño de contexto pedido y sirve 8.192 tokens; el primer mensaje de Eve tiene unos 9.300, así que se cortaba el principio, que son las instrucciones. Se creó `netbench-eve`, los mismos pesos con 32.768 tokens, sin copiarlos.
+- **El contexto de Ollama.** Su API compatible con OpenAI ignora el tamaño de contexto pedido y sirve 8.192 tokens; el primer mensaje de Eve tiene unos 9.300, así que se cortaba el principio, que son las instrucciones. Se creó `netbench-eve`, los mismos pesos con 32.768 tokens, sin copiarlos. Desde el 10 de diciembre de 2026 Eve ya no usa Ollama.
 - **La espera.** Cada motor atiende una petición a la vez, y Node abandona una petición que tarda más de 5 minutos en empezar a responder. Las llamadas al modelo esperan ahora hasta 15.
 - **Un sandbox en Docker.** Solo el agente principal fijaba su sandbox. Los subagentes usaban el de eve por defecto, que elige Docker si lo encuentra, y el constructor descargó una imagen y arrancó un contenedor. Ahora los tres fijan just-bash y Eve no tiene herramientas de terminal ni de archivos.
 - **Tres proyectos de un repositorio.** La plataforma de hosting no dejaba enlazar dos veces el mismo repositorio y rama. Se cambió: un segundo enlace vale si trae su propio subdominio.
