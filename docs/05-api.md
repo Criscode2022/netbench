@@ -6,7 +6,7 @@ title: API
 
 NestJS 11 con el prefijo global `/api`. Producción: `https://netbench-api.cristiancode.dev/api`. En local: `http://127.0.0.1:3001/api`, y la web de desarrollo la alcanza en `/api` por el proxy de Angular.
 
-CORS acepta cualquier origen (`origin: true`), expone `Retry-After` y deja guardar el preflight 10 minutos. El cuerpo es JSON.
+CORS acepta solo `https://netbench.cristiancode.dev` y `localhost` / `127.0.0.1` en cualquier puerto, sin credenciales (la sesión va en un token Bearer, no en una cookie); otro origen no recibe cabeceras CORS. Expone `Retry-After` y deja guardar el preflight 10 minutos. Cada respuesta lleva `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff` y `Referrer-Policy`. El cuerpo es JSON.
 
 ## Salud
 

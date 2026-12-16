@@ -37,8 +37,8 @@ npm test -w @netbench/api
 npm run dev             # API :3001 + UI :4200 + Eve :4010
 ```
 
-- UI: http://localhost:4200
-- API: http://localhost:3001/api/health
+- UI: `http://localhost:4200`
+- API: `http://localhost:3001/api/health`
 - Eve: local `eve dev` on `:4010` uses the same local model as production: Bionic (LM Studio's app) on `:1235` with Qwen4 35B A3B (`qwen4-35b-a3b-gsq-rco`). No Ollama, no keys, no sign-in. Tools talk to Nest on `:3001`, not production.
 
 Guest mode works without an account; the lab is saved in this browser and restored on reload. Sign in to keep it on your account and other devices. Accounts are email and password.

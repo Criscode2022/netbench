@@ -178,7 +178,7 @@ Run: `npm test -w @netbench/engine`
 
 ## 6. Nest API (`apps/api`)
 
-Global prefix `/api`. CORS `origin: true`. Long-running: `tsx src/main.ts` (script `start` / `start:dev`).
+Global prefix `/api`. CORS allows only `https://netbench.cristiancode.dev` and `http://localhost` / `127.0.0.1` on any port (`ALLOWED_ORIGINS` in `create-app.ts`), without credentials (auth is a Bearer token); any other origin gets no CORS headers. Every answer carries `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff` and `Referrer-Policy`. The API has no `/eve` proxy (removed 2026-12-16; it returned 502 in production and nothing used it): the browser calls `netbench-eve` directly, and local dev reaches `:4010` through `apps/web/proxy.conf.json`. Long-running: `tsx src/main.ts` (script `start` / `start:dev`).
 
 | Area | Path |
 | --- | --- |
@@ -213,7 +213,7 @@ Persistent `/ws`. Messages: `{ type: 'cli', deviceId, line }`, `{ type: 'cancel'
 
 Docker image: `apps/api/Dockerfile` (monorepo context) builds the API only. Eve has no image: it needs Bionic on the same machine.
 
-Env: `PORT`, `HOST` (listen address; default `0.0.0.0`, the hosting platform sets `127.0.0.1`), `JWT_SECRET`, `DATABASE_URL`, optional `EVE_ORIGIN`.
+Env: `PORT`, `HOST` (listen address; default `0.0.0.0`, the hosting platform sets `127.0.0.1`), `JWT_SECRET`, `DATABASE_URL`.
 
 Run: `npm run start -w @netbench/api` → `http://127.0.0.1:3001/api/health`  
 Tests: `npm test -w @netbench/api` (37 tests).
@@ -239,6 +239,7 @@ Angular **22** standalone + signals + Tailwind **v4**. **No zone.js** (zoneless)
 | `src/styles.css` | Tailwind v4 `@theme` tokens (`ink-*`, `brand-*`, `ok/warn/danger/eve`), component classes (`.btn*`, `.chip*`, `.field`, `.seg`, `.led*`, `.card`), `.grid-canvas` dot grid |
 | `src/index.html` | `viewport-fit=cover`, Inter + JetBrains Mono, `favicon.svg` (in `public/`) |
 | `proxy.conf.json` | `/api` `/ws` → :3001, `/eve` → :4010 |
+| `public/_headers` | Copied to the build output; the platform sends it on Cloudflare Pages: `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy` |
 
 Route: `''` → `Workspace`. `App` is an inline `<router-outlet />` (the Angular starter `app.html` was removed).
 
@@ -444,6 +445,7 @@ Keep the platform's **Portfolio** switch off for all three projects. The portfol
 - Match existing comment style: short, factual. No process narration in comments.
 - Do not add BGP/MPLS/VXLAN/802.1X “just for completeness”.
 - Prefer `edit` for user topology; Eve mutations go through confirmToken.
+- Accessibility (axe WCAG 2 AA is clean as of 2026-12-16): text is `text-ink-400` or lighter; `ink-400` (`#7a89a2`) is the darkest token with 4.5:1 on every surface, so do not use `text-ink-500`/`600` for words (icons and borders are fine). `.btn-primary` is `brand-700` so white text passes. The page's one `<h1>` is the header's NetBench name (visually hidden below `sm`).
 - Commit style: `fix(web): …`, `feat(engine): …` — imperative, scoped.
 - After UI work, include **https://netbench.cristiancode.dev/** in the user-facing reply if they asked for deploy URLs.
 

@@ -5,7 +5,7 @@
       <span class="grid h-7 w-7 place-items-center rounded-lg bg-brand-500/15 text-brand-300 ring-1 ring-brand-500/30">
         <nb-icon name="network" [size]="15" />
       </span>
-      <span class="hidden text-sm font-semibold tracking-tight text-ink-50 sm:block">NetBench</span>
+      <h1 class="sr-only text-sm font-semibold tracking-tight text-ink-50 sm:not-sr-only">NetBench</h1>
     </a>
 
     <nb-lab-picker
@@ -363,7 +363,7 @@
             </div>
           }
         </div>
-        <p class="mt-auto hidden px-3 py-3 text-[10.5px] leading-snug text-ink-500 md:block">
+        <p class="mt-auto hidden px-3 py-3 text-[10.5px] leading-snug text-ink-400 md:block">
           {{ advUi() ? t('palette.footerAdv') : t('palette.footerSimple') }}
           <span class="mt-1 block">{{ t('palette.shortcuts', { key: '?' }) }}</span>
         </p>
@@ -385,7 +385,7 @@
                     <span class="block text-[11.5px] leading-snug text-ink-100" [class.line-clamp-2]="!goalOpen()">{{ st.goal || st.name }}</span>
                   </span>
                   @if (!basicMode()) {
-                    <nb-icon name="chevron-down" [size]="14" class="mt-0.5 shrink-0 text-ink-500 transition-transform" [class.rotate-180]="goalOpen()" />
+                    <nb-icon name="chevron-down" [size]="14" class="mt-0.5 shrink-0 text-ink-400 transition-transform" [class.rotate-180]="goalOpen()" />
                   }
                 </button>
                 @if (basicMode()) {
@@ -397,7 +397,7 @@
                   @for (c of checklist(); track $index) {
                     <li class="flex items-start gap-1.5 text-[11px] leading-snug">
                       <nb-icon [name]="c.ok === true ? 'circle-check' : c.ok === false ? 'circle-x' : 'clock'" [size]="13" class="mt-px shrink-0"
-                        [ngClass]="c.ok === true ? 'text-ok-400' : c.ok === false ? 'text-danger-400' : 'text-ink-500'" />
+                        [ngClass]="c.ok === true ? 'text-ok-400' : c.ok === false ? 'text-danger-400' : 'text-ink-400'" />
                       <span class="min-w-0 flex-1">
                         <span class="text-ink-100">{{ c.label }}</span>
                         @if (c.ok === false && c.reason) { <span class="block text-ink-400">{{ c.reason }}</span> }
@@ -408,7 +408,7 @@
                     </li>
                   }
                   @if (!checkResult()) {
-                    <li class="pt-0.5 text-[10.5px] text-ink-500">{{ t('goal.pressCheck') }}</li>
+                    <li class="pt-0.5 text-[10.5px] text-ink-400">{{ t('goal.pressCheck') }}</li>
                   }
                 </ul>
               }
@@ -442,7 +442,7 @@
           <div class="absolute inset-x-0 z-10 flex justify-center px-2" [ngClass]="placing() || cableFrom() || cableArmed() ? 'top-14 md:top-[3.75rem]' : 'top-2 md:top-3'">
             <div class="flex max-w-full items-center gap-2 rounded-full border bg-ink-900/95 px-3 py-1.5 text-[11.5px] shadow-pop animate-pop" [ngClass]="mon.ok === true ? 'border-ok-500/50' : mon.ok === false ? 'border-danger-500/50' : 'border-ink-600'">
               <span class="led" [ngClass]="mon.ok === true ? 'led-up' : mon.ok === false ? 'led-down' : 'led-off'"></span>
-              <span class="truncate text-ink-100">{{ t('mode.watching', { path: mon.src + ' → ' + mon.dst }) }}<span class="text-ink-500">{{ t('mode.watchMeta', { ticks: mon.ticks }) }}</span></span>
+              <span class="truncate text-ink-100">{{ t('mode.watching', { path: mon.src + ' → ' + mon.dst }) }}<span class="text-ink-400">{{ t('mode.watchMeta', { ticks: mon.ticks }) }}</span></span>
               <span class="hidden max-w-72 truncate text-ink-300 sm:inline">{{ mon.reason }}</span>
               @if (mon.busy) { <span class="spinner h-3 w-3"></span> }
               <button type="button" class="btn btn-sm btn-ghost text-ink-200" (click)="stopMonitor()">{{ t('mode.stop') }}</button>
@@ -463,7 +463,7 @@
               <div class="mt-1 flex flex-wrap items-center gap-1 font-mono text-[10.5px]">
                 @for (h of tr.devices; track $index; let last = $last) {
                   <span class="rounded px-1" [ngClass]="h === tr.dropDevice ? 'bg-danger-500/20 text-danger-200' : 'bg-ink-800 text-ink-100'">{{ h }}</span>
-                  @if (!last) { <span class="text-ink-500">→</span> }
+                  @if (!last) { <span class="text-ink-400">→</span> }
                 }
               </div>
               <div class="mt-1 text-[11px] leading-snug" [ngClass]="tr.ok ? 'text-ink-300' : 'text-danger-200'">{{ tr.reason }}</div>
@@ -799,7 +799,7 @@
                   <span class="truncate">{{ kindLabel(d.kind, d.switchProfile) }}</span>
                   <nb-icon name="refresh" [size]="11" class="shrink-0" />
                 </button>
-                <div class="truncate font-mono text-[11px] text-ink-500">{{ d.hostname }}</div>
+                <div class="truncate font-mono text-[11px] text-ink-400">{{ d.hostname }}</div>
               } @else {
                 <div class="truncate text-[11px] text-ink-400">{{ kindLabel(d.kind, d.switchProfile) }} · <span class="font-mono">{{ d.hostname }}</span></div>
               }
@@ -822,7 +822,7 @@
                 <nb-icon name="terminal" [size]="15" /> {{ t('inspect.terminal') }}
               </button>
             } @else {
-              <span class="flex flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] text-ink-600" [title]="t('inspect.noCliTitle')">
+              <span class="flex flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] text-ink-400" [title]="t('inspect.noCliTitle')">
                 <nb-icon name="terminal" [size]="15" /> {{ t('inspect.noCli') }}
               </span>
             }
@@ -875,21 +875,21 @@
                     </div>
                     @if (i.peer; as p) {
                       <div class="flex items-center gap-1.5 text-ink-200">
-                        <span class="text-ink-500">→</span> {{ p.device }} <span class="font-mono text-ink-400">{{ p.iface }}</span>
+                        <span class="text-ink-400">→</span> {{ p.device }} <span class="font-mono text-ink-400">{{ p.iface }}</span>
                         <span class="chip chip-muted">{{ cableLabel(p.cable) }}</span>
                         @if (!i.isRadio) {
-                          <button type="button" class="btn btn-ghost btn-icon ml-auto h-6 w-6 text-ink-500 hover:text-danger-300" [title]="t('link.unplug')" [attr.aria-label]="t('link.unplug')" (click)="unplug(p.linkId)"><nb-icon name="unplug" [size]="12" /></button>
+                          <button type="button" class="btn btn-ghost btn-icon ml-auto h-6 w-6 text-ink-400 hover:text-danger-300" [title]="t('link.unplug')" [attr.aria-label]="t('link.unplug')" (click)="unplug(p.linkId)"><nb-icon name="unplug" [size]="12" /></button>
                         }
                       </div>
                     } @else if (!i.name.includes('.') && !i.name.toLowerCase().startsWith('vlan')) {
-                      <div class="text-ink-500">{{ t('inspect.free') }}</div>
+                      <div class="text-ink-400">{{ t('inspect.free') }}</div>
                     }
                     @if (i.statusReason && i.status === 'Wrong cable') { <div class="text-warn-300">{{ i.statusReason }}</div> }
                     @if (i.ipv4) { <div class="font-mono text-ok-300">{{ i.ipv4.ip }}/{{ i.ipv4.prefix }}</div> }
                     @for (v of ipv6Rows(i); track v.ip) {
-                      <div class="truncate font-mono" [ngClass]="v.linkLocal ? 'text-ink-500' : 'text-ok-300/90'">{{ v.ip }}{{ v.linkLocal ? t('inspect.linkLocal') : '' }}</div>
+                      <div class="truncate font-mono" [ngClass]="v.linkLocal ? 'text-ink-400' : 'text-ok-300/90'">{{ v.ip }}{{ v.linkLocal ? t('inspect.linkLocal') : '' }}</div>
                     }
-                    <div class="flex flex-wrap gap-x-2 text-[10.5px] text-ink-500">
+                    <div class="flex flex-wrap gap-x-2 text-[10.5px] text-ink-400">
                       <span>{{ i.mode }}@if (i.accessVlan !== 1) { · VLAN {{ i.accessVlan }} }</span>
                       @if (i.zone) { <span>{{ t('inspect.zone', { zone: i.zone }) }}</span> }
                       <span class="truncate font-mono">{{ i.mac }}</span>
@@ -901,9 +901,9 @@
               <div class="scroll-thin min-h-0 flex-1 overflow-auto px-3 py-2 text-[11px] leading-5">
                 <div class="section-title mb-1">{{ t('inspect.addresses') }}</div>
                 @for (row of ipv4Rows(d); track row.name) {
-                  <div class="flex items-center gap-2"><span class="font-mono text-ok-300">{{ row.ip }}</span><span class="text-ink-500">{{ row.name }}</span><span class="chip ml-auto" [ngClass]="row.up ? 'chip-ok' : 'chip-warn'">{{ row.status }}</span></div>
+                  <div class="flex items-center gap-2"><span class="font-mono text-ok-300">{{ row.ip }}</span><span class="text-ink-400">{{ row.name }}</span><span class="chip ml-auto" [ngClass]="row.up ? 'chip-ok' : 'chip-warn'">{{ row.status }}</span></div>
                 } @empty {
-                  <div class="text-ink-500">
+                  <div class="text-ink-400">
                     {{ isUnmanagedSwitch(d) ? t('inspect.noIpUnmanaged') : d.kind === 'switch' && !isMultilayerSwitch(d) ? t('inspect.noSvi') : t('inspect.noIpv4') }}
                   </div>
                 }
@@ -915,8 +915,8 @@
                 @if (gatewayOf(d); as gw) {
                   <div class="flex items-center gap-2 font-mono text-ink-100">
                     <span class="flex-1">{{ gw }}</span>
-                    <button type="button" class="btn btn-ghost btn-icon h-6 w-6 text-ink-500 hover:text-brand-200" [title]="t('inspect.changeGateway')" [attr.aria-label]="t('inspect.changeGateway')" (click)="startGatewayEdit(d)"><nb-icon name="pencil" [size]="12" /></button>
-                    <button type="button" class="btn btn-ghost btn-icon h-6 w-6 text-ink-500 hover:text-danger-300" [title]="t('inspect.removeGateway')" [attr.aria-label]="t('inspect.removeGateway')" (click)="removeGateway(d)"><nb-icon name="x" [size]="12" /></button>
+                    <button type="button" class="btn btn-ghost btn-icon h-6 w-6 text-ink-400 hover:text-brand-200" [title]="t('inspect.changeGateway')" [attr.aria-label]="t('inspect.changeGateway')" (click)="startGatewayEdit(d)"><nb-icon name="pencil" [size]="12" /></button>
+                    <button type="button" class="btn btn-ghost btn-icon h-6 w-6 text-ink-400 hover:text-danger-300" [title]="t('inspect.removeGateway')" [attr.aria-label]="t('inspect.removeGateway')" (click)="removeGateway(d)"><nb-icon name="x" [size]="12" /></button>
                   </div>
                   @if (gwEdit()) {
                     <form class="mt-1.5 flex items-center gap-1.5" (submit)="$event.preventDefault(); setGateway(d)">
@@ -927,7 +927,7 @@
                   }
                   @if (gatewayOffSubnet(d)) { <div class="text-warn-300">{{ t('inspect.gatewayOff') }}</div> }
                 } @else {
-                  <div class="text-ink-500">{{ t('inspect.gatewayNone') }}</div>
+                  <div class="text-ink-400">{{ t('inspect.gatewayNone') }}</div>
                   @if (ipv4Rows(d).length && d.kind !== 'cloud') {
                     <form class="mt-1.5 flex items-center gap-1.5" (submit)="$event.preventDefault(); setGateway(d)">
                       <input class="field min-w-0 flex-1 font-mono" [(ngModel)]="gwInput" name="gw-adv" placeholder="10.0.0.1" (focus)="!gwInput && prepareGatewayForm(d)" />
@@ -941,7 +941,7 @@
                   @for (n of d.ospfNeighbors ?? []; track n.routerId) {
                     <div class="flex items-center gap-2 font-mono"><span class="text-ink-100">{{ n.routerId }}</span><span class="chip ml-auto" [ngClass]="n.state === 'FULL' ? 'chip-ok' : 'chip-warn'">{{ n.state }}</span></div>
                   } @empty {
-                    <div class="text-ink-500">{{ t('inspect.ospfNone') }} <button type="button" class="text-brand-300 underline-offset-2 hover:underline" (click)="openTerminalFor(d); runLine('show ip ospf neighbor')">show ip ospf neighbor</button></div>
+                    <div class="text-ink-400">{{ t('inspect.ospfNone') }} <button type="button" class="text-brand-300 underline-offset-2 hover:underline" (click)="openTerminalFor(d); runLine('show ip ospf neighbor')">show ip ospf neighbor</button></div>
                   }
                 }
                 @if (d.kind === 'server' || d.kind === 'workstation') {
@@ -951,13 +951,13 @@
                 }
                 @if (d.associatedSsid) {
                   <div class="section-title mt-3 mb-1">{{ t('inspect.wifi') }}</div>
-                  <div class="flex items-center gap-2"><nb-icon name="wifi" [size]="12" class="text-violet-300" /> {{ d.associatedSsid }} <span class="text-ink-500">{{ t('inspect.wifiVia', { ap: d.associatedAp ? devName(d.associatedAp) : 'AP' }) }}</span></div>
+                  <div class="flex items-center gap-2"><nb-icon name="wifi" [size]="12" class="text-violet-300" /> {{ d.associatedSsid }} <span class="text-ink-400">{{ t('inspect.wifiVia', { ap: d.associatedAp ? devName(d.associatedAp) : 'AP' }) }}</span></div>
                 }
                 <div class="section-title mt-3 mb-1">{{ t('inspect.reachability') }}</div>
                 <ng-container *ngTemplateOutlet="reachPanel; context: { $implicit: d, big: false }" />
               </div>
             } @else {
-              <div class="flex items-center justify-between border-b border-ink-800/60 px-3 py-1 text-[10.5px] text-ink-500">
+              <div class="flex items-center justify-between border-b border-ink-800/60 px-3 py-1 text-[10.5px] text-ink-400">
                 {{ t('inspect.runningConfig') }}
                 <button type="button" class="btn btn-ghost btn-sm" (click)="openTerminalFor(d); runLine('show run')"><nb-icon name="terminal" [size]="11" /> show run</button>
               </div>
@@ -1038,7 +1038,7 @@
             }
           }
           @if (eve.busy() || eve.retrying()) {
-            <div class="mb-2 flex items-center gap-1 px-3 py-2 text-ink-500">
+            <div class="mb-2 flex items-center gap-1 px-3 py-2 text-ink-400">
               <span class="typing-dot h-1.5 w-1.5 rounded-full bg-eve-400"></span>
               <span class="typing-dot h-1.5 w-1.5 rounded-full bg-eve-400"></span>
               <span class="typing-dot h-1.5 w-1.5 rounded-full bg-eve-400"></span>
@@ -1167,7 +1167,7 @@
 
   <!-- ===================================================================== footer -->
   @if (!focusMode()) {
-  <footer class="hidden shrink-0 items-center gap-2 border-t border-ink-800 bg-ink-900/60 px-3 py-1 text-[10.5px] text-ink-500 md:flex">
+  <footer class="hidden shrink-0 items-center gap-2 border-t border-ink-800 bg-ink-900/60 px-3 py-1 text-[10.5px] text-ink-400 md:flex">
     <span class="led" [ngClass]="api.online() ? (api.live() ? 'led-up' : 'led-warn') : 'led-down'" [title]="api.online() ? (api.live() ? t('footer.apiLive') : t('footer.apiSocket')) : t('footer.apiDown')"></span>
     <span>{{ api.online() ? (api.live() ? t('header.connected') : t('header.reconnecting')) : t('header.offline') }}</span>
     <span class="text-ink-700">·</span>
@@ -1179,7 +1179,7 @@
   <!-- ===================================================================== mobile nav (Basic mode: Canvas | Eve) -->
   <nav class="flex shrink-0 border-t border-ink-800 bg-ink-900 pb-[env(safe-area-inset-bottom)] md:hidden" [attr.aria-label]="t('nav.mobile')">
     @for (t of basicMode() ? basicTabs() : mobileTabs(); track t.id) {
-      <button type="button" class="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors" [ngClass]="showTab(t.id) ? 'text-brand-300' : 'text-ink-500'" [attr.aria-current]="showTab(t.id) ? 'page' : null" (click)="setTab(t.id)">
+      <button type="button" class="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors" [ngClass]="showTab(t.id) ? 'text-brand-300' : 'text-ink-400'" [attr.aria-current]="showTab(t.id) ? 'page' : null" (click)="setTab(t.id)">
         <nb-icon [name]="t.icon" [size]="18" />
         {{ t.label }}
       </button>
@@ -1207,8 +1207,8 @@
             <div class="flex items-center gap-2">
               <span class="font-medium text-ink-50" [ngClass]="big ? 'text-sm' : 'text-xs'">{{ p.name }}</span>
               <span class="min-w-0 flex-1 truncate font-mono text-ink-400" [ngClass]="big ? 'text-xs' : 'text-[10.5px]'">{{ dhcpPoolSummary(p) }}</span>
-              <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-brand-200" [title]="t('dhcp.editPool')" [attr.aria-label]="t('dhcp.editPool')" (click)="startDhcpPool(d, p)"><nb-icon name="pencil" [size]="12" /></button>
-              <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-danger-300" [title]="t('dhcp.removePool')" [attr.aria-label]="t('dhcp.removePool')" (click)="removeDhcpPool(d, p.name)"><nb-icon name="x" [size]="12" /></button>
+              <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-brand-200" [title]="t('dhcp.editPool')" [attr.aria-label]="t('dhcp.editPool')" (click)="startDhcpPool(d, p)"><nb-icon name="pencil" [size]="12" /></button>
+              <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-danger-300" [title]="t('dhcp.removePool')" [attr.aria-label]="t('dhcp.removePool')" (click)="removeDhcpPool(d, p.name)"><nb-icon name="x" [size]="12" /></button>
             </div>
           </div>
         } @empty {
@@ -1218,17 +1218,17 @@
           <form class="rounded-lg border border-brand-500/40 bg-ink-900/60 p-2.5" (submit)="$event.preventDefault(); saveDhcpPool(d)">
             <div class="mb-1.5 text-[10.5px] text-ink-400">{{ dhcpEditName() ? t('dhcp.editNamed', { name: dhcpEditName() ?? '' }) : t('dhcp.newPool') }}</div>
             <div class="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5">
-              <label class="text-[10.5px] text-ink-500" [attr.for]="(big ? 'dhcp-name-big' : 'dhcp-name')">{{ t('dhcp.name') }}</label>
+              <label class="text-[10.5px] text-ink-400" [attr.for]="(big ? 'dhcp-name-big' : 'dhcp-name')">{{ t('dhcp.name') }}</label>
               <input class="field font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="dhcpName" [name]="big ? 'dhcp-name-big' : 'dhcp-name'" [id]="big ? 'dhcp-name-big' : 'dhcp-name'" [readonly]="!!dhcpEditName()" placeholder="LAN" />
-              <label class="text-[10.5px] text-ink-500" [attr.for]="(big ? 'dhcp-net-big' : 'dhcp-net')">{{ t('dhcp.network') }}</label>
+              <label class="text-[10.5px] text-ink-400" [attr.for]="(big ? 'dhcp-net-big' : 'dhcp-net')">{{ t('dhcp.network') }}</label>
               <div class="flex items-center gap-2">
                 <input class="field min-w-0 flex-1 font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="dhcpNetwork" [name]="big ? 'dhcp-net-big' : 'dhcp-net'" [id]="big ? 'dhcp-net-big' : 'dhcp-net'" inputmode="decimal" placeholder="10.0.0.0" />
-                <span class="text-ink-500">/</span>
+                <span class="text-ink-400">/</span>
                 <input class="field w-16 font-mono" [ngClass]="big ? 'field-lg' : ''" type="number" min="1" max="32" [(ngModel)]="dhcpPrefix" [name]="big ? 'dhcp-pfx-big' : 'dhcp-pfx'" />
               </div>
-              <label class="text-[10.5px] text-ink-500" [attr.for]="(big ? 'dhcp-gw-big' : 'dhcp-gw')">{{ t('dhcp.router') }}</label>
+              <label class="text-[10.5px] text-ink-400" [attr.for]="(big ? 'dhcp-gw-big' : 'dhcp-gw')">{{ t('dhcp.router') }}</label>
               <input class="field font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="dhcpGateway" [name]="big ? 'dhcp-gw-big' : 'dhcp-gw'" [id]="big ? 'dhcp-gw-big' : 'dhcp-gw'" inputmode="decimal" placeholder="10.0.0.1" />
-              <label class="text-[10.5px] text-ink-500" [attr.for]="(big ? 'dhcp-dns-big' : 'dhcp-dns')">{{ t('dhcp.dns') }}</label>
+              <label class="text-[10.5px] text-ink-400" [attr.for]="(big ? 'dhcp-dns-big' : 'dhcp-dns')">{{ t('dhcp.dns') }}</label>
               <input class="field font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="dhcpDns" [name]="big ? 'dhcp-dns-big' : 'dhcp-dns'" [id]="big ? 'dhcp-dns-big' : 'dhcp-dns'" inputmode="decimal" placeholder="1.1.1.1" />
             </div>
             <div class="mt-2 flex gap-2">
@@ -1240,24 +1240,24 @@
           <button type="button" class="btn btn-secondary w-full" [ngClass]="big ? 'btn-lg' : ''" (click)="startDhcpPool(d)"><nb-icon name="plus" [size]="12" /> {{ t('dhcp.addAPool') }}</button>
         }
 
-        <div class="pt-1 text-[10px] font-semibold tracking-wide text-ink-500 uppercase">{{ t('dhcp.excluded') }}</div>
+        <div class="pt-1 text-[10px] font-semibold tracking-wide text-ink-400 uppercase">{{ t('dhcp.excluded') }}</div>
         @for (range of dhcpExcludedOf(d); track range.start + '-' + range.end) {
           <div class="flex items-center gap-2 rounded-lg border border-ink-800 bg-ink-900/60 px-2.5 py-1.5 font-mono text-ink-100" [ngClass]="big ? 'text-sm' : 'text-xs'">
             <span class="min-w-0 flex-1 truncate">{{ dhcpRangeLabel(range) }}</span>
-            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-danger-300" [title]="t('dhcp.removeEx')" [attr.aria-label]="t('dhcp.removeEx')" (click)="removeDhcpExclusion(d, range)"><nb-icon name="x" [size]="12" /></button>
+            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-danger-300" [title]="t('dhcp.removeEx')" [attr.aria-label]="t('dhcp.removeEx')" (click)="removeDhcpExclusion(d, range)"><nb-icon name="x" [size]="12" /></button>
           </div>
         } @empty {
-          <p class="text-ink-500" [ngClass]="big ? 'text-xs' : 'text-[10.5px]'">{{ t('dhcp.noExcluded') }}</p>
+          <p class="text-ink-400" [ngClass]="big ? 'text-xs' : 'text-[10.5px]'">{{ t('dhcp.noExcluded') }}</p>
         }
         <form class="flex items-center gap-1.5" (submit)="$event.preventDefault(); addDhcpExclusion(d)">
           <input class="field min-w-0 flex-1 font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="dhcpExStart" [name]="big ? 'dhcp-ex-s-big' : 'dhcp-ex-s'" inputmode="decimal" placeholder="10.0.0.1" />
-          <span class="text-ink-500">–</span>
+          <span class="text-ink-400">–</span>
           <input class="field min-w-0 flex-1 font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="dhcpExEnd" [name]="big ? 'dhcp-ex-e-big' : 'dhcp-ex-e'" inputmode="decimal" placeholder="10.0.0.9" />
           <button type="submit" class="btn btn-secondary shrink-0" [ngClass]="big ? 'btn-lg' : ''" [disabled]="dhcpBusy()">{{ t('dhcp.exclude') }}</button>
         </form>
 
         @if (dhcpRelayIfaces(d).length) {
-          <div class="pt-1 text-[10px] font-semibold tracking-wide text-ink-500 uppercase">{{ t('dhcp.relay') }}</div>
+          <div class="pt-1 text-[10px] font-semibold tracking-wide text-ink-400 uppercase">{{ t('dhcp.relay') }}</div>
           @for (i of dhcpRelayIfaces(d); track i.name) {
             <div class="rounded-lg border border-ink-800 bg-ink-900/60 px-2.5 py-1.5">
               @if (dhcpHelperEdit() === i.name) {
@@ -1270,10 +1270,10 @@
               } @else {
                 <div class="flex items-center gap-2" [ngClass]="big ? 'text-sm' : 'text-xs'">
                   <span class="font-mono text-ink-400">{{ i.name }}</span>
-                  <span class="min-w-0 flex-1 truncate font-mono" [ngClass]="i.helperAddress ? 'text-ink-100' : 'text-ink-500'">{{ i.helperAddress || t('dhcp.noHelper') }}</span>
-                  <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-brand-200" [title]="t('dhcp.setHelper')" [attr.aria-label]="t('dhcp.setHelper')" (click)="startDhcpHelper(d, i.name)"><nb-icon name="pencil" [size]="12" /></button>
+                  <span class="min-w-0 flex-1 truncate font-mono" [ngClass]="i.helperAddress ? 'text-ink-100' : 'text-ink-400'">{{ i.helperAddress || t('dhcp.noHelper') }}</span>
+                  <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-brand-200" [title]="t('dhcp.setHelper')" [attr.aria-label]="t('dhcp.setHelper')" (click)="startDhcpHelper(d, i.name)"><nb-icon name="pencil" [size]="12" /></button>
                   @if (i.helperAddress) {
-                    <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-danger-300" [title]="t('dhcp.removeHelper')" [attr.aria-label]="t('dhcp.removeHelper')" (click)="removeDhcpHelper(d, i.name)"><nb-icon name="x" [size]="12" /></button>
+                    <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-danger-300" [title]="t('dhcp.removeHelper')" [attr.aria-label]="t('dhcp.removeHelper')" (click)="removeDhcpHelper(d, i.name)"><nb-icon name="x" [size]="12" /></button>
                   }
                 </div>
               }
@@ -1281,15 +1281,15 @@
           }
         }
 
-        <div class="pt-1 text-[10px] font-semibold tracking-wide text-ink-500 uppercase">{{ t('dhcp.leases') }}</div>
+        <div class="pt-1 text-[10px] font-semibold tracking-wide text-ink-400 uppercase">{{ t('dhcp.leases') }}</div>
         @for (b of dhcpBindingsOf(d); track b.mac + b.ip) {
           <div class="flex items-center gap-2 rounded-lg border border-ink-800 bg-ink-900/60 px-2.5 py-1.5 font-mono" [ngClass]="big ? 'text-sm' : 'text-xs'">
             <span class="text-ok-300">{{ b.ip }}</span>
             <span class="min-w-0 flex-1 truncate text-ink-400">{{ b.mac }}</span>
-            <span class="text-ink-500">{{ b.iface }}</span>
+            <span class="text-ink-400">{{ b.iface }}</span>
           </div>
         } @empty {
-          <p class="text-ink-500" [ngClass]="big ? 'text-xs' : 'text-[10.5px]'">{{ t('dhcp.noLeases') }}</p>
+          <p class="text-ink-400" [ngClass]="big ? 'text-xs' : 'text-[10.5px]'">{{ t('dhcp.noLeases') }}</p>
         }
       </div>
     }
@@ -1330,13 +1330,13 @@
       <span class="led" [ngClass]="p.up ? 'led-up' : 'led-warn'"></span>
       <span class="font-mono font-medium text-ink-50">{{ p.name }}</span>
       @if (p.peer; as c) {
-        <span class="min-w-0 truncate text-ink-300"><span class="text-ink-500">→</span> {{ c.device }} <span class="font-mono text-ink-500">{{ c.iface }}</span></span>
+        <span class="min-w-0 truncate text-ink-300"><span class="text-ink-400">→</span> {{ c.device }} <span class="font-mono text-ink-400">{{ c.iface }}</span></span>
       }
       <button type="button" class="chip ml-auto shrink-0 cursor-pointer hover:ring-1 hover:ring-brand-400/60" [ngClass]="statusChipClassFor(d, p.name)" [title]="statusToggleTitle(d, p.name)" (click)="toggleIface(d, p.name, $event)">
         <nb-icon name="power" [size]="10" /> {{ p.status }}
       </button>
       @if (p.peer; as c) {
-        <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-danger-300" [title]="t('panel.unplug')" [attr.aria-label]="t('panel.unplug')" (click)="unplug(c.linkId)"><nb-icon name="unplug" [size]="13" /></button>
+        <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-danger-300" [title]="t('panel.unplug')" [attr.aria-label]="t('panel.unplug')" (click)="unplug(c.linkId)"><nb-icon name="unplug" [size]="13" /></button>
       }
     </div>
   } @empty {
@@ -1352,7 +1352,7 @@
     @if (showFreePorts()) {
       <div class="mt-1 flex flex-wrap gap-1">
         @for (p of freePortRows(d); track p.name) {
-          <button type="button" class="chip cursor-pointer font-mono hover:ring-1 hover:ring-brand-400/60" [ngClass]="p.adminUp ? 'chip-muted' : 'border border-ink-700 text-ink-500'" [title]="statusToggleTitle(d, p.name)" (click)="toggleIface(d, p.name, $event)">{{ p.name }} · {{ p.status }}</button>
+          <button type="button" class="chip cursor-pointer font-mono hover:ring-1 hover:ring-brand-400/60" [ngClass]="p.adminUp ? 'chip-muted' : 'border border-ink-700 text-ink-400'" [title]="statusToggleTitle(d, p.name)" (click)="toggleIface(d, p.name, $event)">{{ p.name }} · {{ p.status }}</button>
         }
       </div>
     }
@@ -1368,7 +1368,7 @@
         <div class="mb-1.5 text-[10.5px] text-ink-400">{{ isLinux(d) ? t('panel.replaceIpLinux', { ip: row.ip, iface: row.name }) : t('panel.replaceIp', { ip: row.ip, iface: row.name }) }}</div>
         <div class="flex items-center gap-2">
           <input class="field min-w-0 flex-1 font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="ipEditValue" [name]="'ipedit-' + row.name" inputmode="decimal" placeholder="10.0.0.20" />
-          <span class="text-ink-500">/</span>
+          <span class="text-ink-400">/</span>
           <input class="field w-16 font-mono" [ngClass]="big ? 'field-lg' : ''" type="number" min="1" max="32" [(ngModel)]="ipEditPrefix" [name]="'ipprefix-' + row.name" />
         </div>
         <div class="mt-2 flex gap-2">
@@ -1379,10 +1379,10 @@
     } @else {
       <div class="mt-1 flex items-center gap-2 rounded-lg border border-ink-800 bg-ink-900/60 px-2.5 py-1.5">
         <span class="font-mono text-ok-300" [ngClass]="big ? 'text-base' : 'text-xs'">{{ row.ip }}</span>
-        <span class="text-ink-500" [ngClass]="big ? 'text-xs' : 'text-[10.5px]'">{{ row.name }}</span>
+        <span class="text-ink-400" [ngClass]="big ? 'text-xs' : 'text-[10.5px]'">{{ row.name }}</span>
         <span class="chip ml-auto" [ngClass]="row.up ? 'chip-ok' : 'chip-warn'">{{ row.status }}</span>
         @if (d.kind !== 'switch' || isMultilayerSwitch(d)) {
-          <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-brand-200" [title]="t('panel.changeThisAddress')" [attr.aria-label]="t('panel.changeAddress')" (click)="startIpEdit(d, row.name)"><nb-icon name="pencil" [size]="12" /></button>
+          <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-brand-200" [title]="t('panel.changeThisAddress')" [attr.aria-label]="t('panel.changeAddress')" (click)="startIpEdit(d, row.name)"><nb-icon name="pencil" [size]="12" /></button>
         }
       </div>
     }
@@ -1421,8 +1421,8 @@
         <div class="mt-1 flex items-center gap-2 rounded-lg border bg-ink-900/60 px-2.5 py-1.5 font-mono text-ink-100" [ngClass]="[big ? 'text-sm' : 'text-xs', gatewayOffSubnet(d) || gatewayUnowned(d) ? 'border-warn-500/40' : 'border-ink-800']">
           <nb-icon name="route" [size]="13" [ngClass]="gatewayOffSubnet(d) || gatewayUnowned(d) ? 'text-warn-300' : 'text-ink-400'" />
           <span class="min-w-0 flex-1 truncate">{{ gw }}</span>
-          <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-brand-200" [title]="t('inspect.changeGateway')" [attr.aria-label]="t('inspect.changeGateway')" (click)="startGatewayEdit(d)"><nb-icon name="pencil" [size]="12" /></button>
-          <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-500 hover:text-danger-300" [title]="t('inspect.removeGateway')" [attr.aria-label]="t('inspect.removeGateway')" (click)="removeGateway(d)"><nb-icon name="x" [size]="12" /></button>
+          <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-brand-200" [title]="t('inspect.changeGateway')" [attr.aria-label]="t('inspect.changeGateway')" (click)="startGatewayEdit(d)"><nb-icon name="pencil" [size]="12" /></button>
+          <button type="button" class="btn btn-ghost btn-icon h-7 w-7 shrink-0 text-ink-400 hover:text-danger-300" [title]="t('inspect.removeGateway')" [attr.aria-label]="t('inspect.removeGateway')" (click)="removeGateway(d)"><nb-icon name="x" [size]="12" /></button>
         </div>
         @if (gatewayOffSubnet(d)) { <p class="mt-1 text-[10.5px] text-warn-300">{{ t('panel.gwOffSubnet', { name: d.name }) }}</p> }
         @else if (gatewayUnowned(d)) { <p class="mt-1 text-[10.5px] text-warn-300">{{ t('panel.gwUnowned') }}</p> }
@@ -1432,7 +1432,7 @@
         <input class="field min-w-0 flex-1 font-mono" [ngClass]="big ? 'field-lg' : ''" [(ngModel)]="gwInput" [name]="big ? 'gw-big' : 'gw'" inputmode="decimal" [placeholder]="suggestGateway(d) || '10.0.0.1'" (focus)="!gwInput && prepareGatewayForm(d)" />
         <button type="submit" class="btn btn-secondary shrink-0" [ngClass]="big ? 'btn-lg' : ''" [disabled]="gwBusy()">{{ t('inspect.set') }}</button>
       </form>
-      @if (!needsGateway(d)) { <p class="mt-1 text-[10.5px] text-ink-500">{{ t('panel.gwOptional') }}</p> }
+      @if (!needsGateway(d)) { <p class="mt-1 text-[10.5px] text-ink-400">{{ t('panel.gwOptional') }}</p> }
     }
   }
 
@@ -1447,7 +1447,7 @@
         @if (wifiNetworks().length) {
           <div class="flex flex-wrap gap-1">
             @for (w of wifiNetworks(); track w.ssid) {
-              <button type="button" class="chip cursor-pointer" [ngClass]="wifiSsid === w.ssid ? 'chip-brand ring-1 ring-brand-400/60' : 'chip-muted'" (click)="pickWifi(w.ssid)"><nb-icon name="wifi" [size]="10" /> {{ w.ssid }} <span class="text-ink-500">· {{ w.ap }}</span></button>
+              <button type="button" class="chip cursor-pointer" [ngClass]="wifiSsid === w.ssid ? 'chip-brand ring-1 ring-brand-400/60' : 'chip-muted'" (click)="pickWifi(w.ssid)"><nb-icon name="wifi" [size]="10" /> {{ w.ssid }} <span class="text-ink-400">· {{ w.ap }}</span></button>
             }
           </div>
         }
@@ -1520,7 +1520,7 @@
           </div>
           @if (res.hops.length) {
             <div class="mt-1 flex flex-wrap items-center gap-1 font-mono text-[10.5px] text-ink-200">
-              @for (h of res.hops; track $index; let last = $last) { <span class="rounded bg-ink-800 px-1">{{ h }}</span> @if (!last) { <span class="text-ink-500">→</span> } }
+              @for (h of res.hops; track $index; let last = $last) { <span class="rounded bg-ink-800 px-1">{{ h }}</span> @if (!last) { <span class="text-ink-400">→</span> } }
             </div>
           }
           <div class="mt-1 leading-snug text-ink-200" [ngClass]="big ? 'text-xs' : 'text-[11px]'">{{ res.reason }}</div>
@@ -1583,7 +1583,7 @@
         <span><span class="block text-sm font-medium text-ink-50">{{ t('focus.cable') }}</span><span class="block text-[11px] text-ink-400">{{ t('sheet.cableHint') }}</span></span>
       </button>
       <div class="section-title mb-2">{{ t('sheet.addDevice') }}</div>
-      <p class="mb-2 text-[11px] leading-snug text-ink-500">{{ t('sheet.longPress') }}</p>
+      <p class="mb-2 text-[11px] leading-snug text-ink-400">{{ t('sheet.longPress') }}</p>
       <div class="grid grid-cols-2 gap-2">
         @for (p of devicePalette(); track p.id) {
           <button
@@ -1617,7 +1617,7 @@
         <p class="mt-1 text-xs text-ink-400">{{ t('help.intro') }}</p>
         <div class="mt-3 grid gap-1">
           @for (t of helpTopics(); track t.id) {
-            <button type="button" class="menu-item justify-between" (click)="helpOpen.set(t.id)">{{ t.title }} <nb-icon name="chevron-right" [size]="14" class="text-ink-500" /></button>
+            <button type="button" class="menu-item justify-between" (click)="helpOpen.set(t.id)">{{ t.title }} <nb-icon name="chevron-right" [size]="14" class="text-ink-400" /></button>
           }
         </div>
       } @else if (helpView(); as h) {
@@ -1737,7 +1737,7 @@
       <label class="section-title mt-3 mb-1 block">{{ t('saveAs.desc') }}</label>
       <textarea class="field min-h-20 py-2" rows="3" [(ngModel)]="saveAsDesc" name="labdesc" [placeholder]="t('saveAs.descPh')"></textarea>
       @if (saveCanUpdate()) {
-        <p class="mt-2 text-[11px] text-ink-500">{{ t('saveAs.updateHint', { name: saveAsName.trim() || api.state()?.name || '' }) }}</p>
+        <p class="mt-2 text-[11px] text-ink-400">{{ t('saveAs.updateHint', { name: saveAsName.trim() || api.state()?.name || '' }) }}</p>
       }
       <div class="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" class="btn btn-secondary btn-lg" (click)="saveAsOpen.set(false)">{{ t('mode.cancel') }}</button>
@@ -1784,7 +1784,7 @@
                 @if (labCardBlurb(m); as note) {
                   <span class="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-ink-400">{{ note }}</span>
                 }
-                <span class="mt-1 block text-[10px] text-ink-500">{{ savedWhen(m.updatedAt) }} · {{ t('lab.devicesN', { n: m.json.devices?.length ?? 0 }) }}</span>
+                <span class="mt-1 block text-[10px] text-ink-400">{{ savedWhen(m.updatedAt) }} · {{ t('lab.devicesN', { n: m.json.devices?.length ?? 0 }) }}</span>
               </span>
             </button>
             <div class="flex shrink-0 flex-col gap-1">
@@ -1864,7 +1864,7 @@
         <div><div class="flex items-center gap-2 text-xs font-semibold text-ink-50"><span class="grid h-6 w-6 place-items-center rounded-full bg-brand-500/20 text-brand-300">3</span> {{ t('welcome.s3') }}</div><p class="mt-1.5 text-[11.5px] leading-relaxed text-ink-400">{{ t('welcome.s3b') }}</p></div>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-2 border-t border-ink-800 px-6 py-4">
-        @if (!isNarrow()) { <span class="mr-auto text-[11px] text-ink-500">{{ t('welcome.keys', { key: '?' }) }}</span> }
+        @if (!isNarrow()) { <span class="mr-auto text-[11px] text-ink-400">{{ t('welcome.keys', { key: '?' }) }}</span> }
         <button type="button" class="btn btn-secondary btn-lg" (click)="dismissWelcome()">{{ t('welcome.explore') }}</button>
         <button type="button" class="btn btn-primary btn-lg" (click)="dismissWelcome(true)">{{ t('welcome.start') }} <nb-icon name="arrow-right" [size]="14" /></button>
       </div>
@@ -1889,7 +1889,7 @@
       </div>
       <div class="px-5 py-4">
         <p class="text-sm leading-relaxed text-ink-200">{{ dg.detail }}</p>
-        <div class="mt-3 rounded-lg border border-ink-800 bg-ink-950/60 px-3 py-2 font-mono text-[11px] text-ink-300"><span class="text-ink-500">{{ t('diag.engine') }}</span> {{ dg.reason }}</div>
+        <div class="mt-3 rounded-lg border border-ink-800 bg-ink-950/60 px-3 py-2 font-mono text-[11px] text-ink-300"><span class="text-ink-400">{{ t('diag.engine') }}</span> {{ dg.reason }}</div>
         @if (dg.lookAt.length) {
           <div class="section-title mt-4 mb-1.5">{{ t('diag.lookAt') }}</div>
           <ul class="space-y-1">
@@ -1922,7 +1922,7 @@
       <div class="flex items-center gap-2 border-b border-ink-800 px-5 py-3">
         <nb-icon name="clock" [size]="16" class="text-brand-300" />
         <h2 class="text-sm font-semibold text-ink-50">{{ t('ckpt.title') }}</h2>
-        <span class="text-[10.5px] text-ink-500">{{ t('ckpt.sub') }}</span>
+        <span class="text-[10.5px] text-ink-400">{{ t('ckpt.sub') }}</span>
         <button type="button" class="btn btn-ghost btn-icon ml-auto" [attr.aria-label]="t('status.close')" (click)="checkpointsOpen.set(false); diff.set(null)"><nb-icon name="x" [size]="16" /></button>
       </div>
       <form class="flex items-center gap-2 border-b border-ink-800 px-5 py-3" (submit)="$event.preventDefault(); saveCheckpoint()">
@@ -1961,11 +1961,11 @@
               <nb-icon name="bookmark" [size]="14" class="shrink-0 text-brand-300" />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-xs font-medium text-ink-50">{{ c.name }}</div>
-                <div class="text-[10.5px] text-ink-500">{{ t('ckpt.meta', { when: when(c.at), devices: c.lab.devices.length, links: c.lab.links.length }) }}</div>
+                <div class="text-[10.5px] text-ink-400">{{ t('ckpt.meta', { when: when(c.at), devices: c.lab.devices.length, links: c.lab.links.length }) }}</div>
               </div>
               <button type="button" class="btn btn-sm btn-secondary" (click)="diffCheckpoint(c)" [title]="t('ckpt.diffTitle')"><nb-icon name="diff" [size]="12" /> {{ t('ckpt.diff') }}</button>
               <button type="button" class="btn btn-sm btn-secondary" (click)="restoreCheckpoint(c)" [title]="t('ckpt.restoreTitle')"><nb-icon name="undo" [size]="12" /> {{ t('ckpt.restore') }}</button>
-              <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-ink-500 hover:text-danger-300" [attr.aria-label]="t('ckpt.delete')" (click)="deleteCheckpoint(c.id)"><nb-icon name="trash" [size]="13" /></button>
+              <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-ink-400 hover:text-danger-300" [attr.aria-label]="t('ckpt.delete')" (click)="deleteCheckpoint(c.id)"><nb-icon name="trash" [size]="13" /></button>
             </div>
           } @empty {
             <p class="rounded-lg border border-dashed border-ink-700 px-3 py-5 text-center text-xs text-ink-400">{{ t('ckpt.empty') }}</p>
@@ -1974,9 +1974,9 @@
             <div class="section-title mt-3 mb-1.5">{{ t('ckpt.other') }}</div>
             @for (c of otherCheckpoints(); track c.id) {
               <div class="mb-1.5 flex items-center gap-3 rounded-lg border border-ink-800/60 px-3 py-1.5 text-xs">
-                <span class="min-w-0 flex-1 truncate text-ink-300">{{ c.lab.name }} · {{ c.name }} <span class="text-ink-600">· {{ when(c.at) }}</span></span>
+                <span class="min-w-0 flex-1 truncate text-ink-300">{{ c.lab.name }} · {{ c.name }} <span class="text-ink-400">· {{ when(c.at) }}</span></span>
                 <button type="button" class="btn btn-sm btn-ghost" (click)="restoreCheckpoint(c)">{{ t('ckpt.open') }}</button>
-                <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-ink-500 hover:text-danger-300" [attr.aria-label]="t('ckpt.delete')" (click)="deleteCheckpoint(c.id)"><nb-icon name="trash" [size]="13" /></button>
+                <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-ink-400 hover:text-danger-300" [attr.aria-label]="t('ckpt.delete')" (click)="deleteCheckpoint(c.id)"><nb-icon name="trash" [size]="13" /></button>
               </div>
             }
           }
@@ -1993,7 +1993,7 @@
       <div class="flex items-center gap-2 border-b border-ink-800 px-5 py-3">
         <nb-icon name="pencil" [size]="16" class="text-brand-300" />
         <h2 class="text-sm font-semibold text-ink-50">{{ t('labEdit.title') }}</h2>
-        <span class="text-[10.5px] text-ink-500">{{ t('labEdit.sub') }}</span>
+        <span class="text-[10.5px] text-ink-400">{{ t('labEdit.sub') }}</span>
         <button type="button" class="btn btn-ghost btn-icon ml-auto" [attr.aria-label]="t('status.close')" (click)="labEditOpen.set(false)"><nb-icon name="x" [size]="16" /></button>
       </div>
       <div class="scroll-thin min-h-0 flex-1 overflow-auto px-5 py-4">
@@ -2009,10 +2009,10 @@
           <div class="mb-1.5 flex items-center gap-2 rounded-lg border border-ink-800 bg-ink-950/60 px-3 py-1.5 text-xs">
             <span class="chip chip-brand">{{ c.type }}</span>
             <span class="min-w-0 flex-1 truncate text-ink-100">{{ checkLabel(c) }}</span>
-            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-ink-500 hover:text-danger-300" [attr.aria-label]="t('labEdit.remove')" (click)="removeCheck(i)"><nb-icon name="x" [size]="13" /></button>
+            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-ink-400 hover:text-danger-300" [attr.aria-label]="t('labEdit.remove')" (click)="removeCheck(i)"><nb-icon name="x" [size]="13" /></button>
           </div>
         } @empty {
-          <p class="mb-1.5 text-xs text-ink-500">{{ t('labEdit.noChecks') }}</p>
+          <p class="mb-1.5 text-xs text-ink-400">{{ t('labEdit.noChecks') }}</p>
         }
         <div class="mt-2 rounded-lg border border-dashed border-ink-700 p-3">
           <div class="grid grid-cols-[auto_1fr] items-center gap-2 text-xs">
@@ -2056,7 +2056,7 @@
         </div>
       </div>
       <div class="flex items-center justify-between gap-2 border-t border-ink-800 px-5 py-3">
-        <span class="text-[10.5px] text-ink-500">{{ t('labEdit.applyNote') }}</span>
+        <span class="text-[10.5px] text-ink-400">{{ t('labEdit.applyNote') }}</span>
         <div class="flex gap-2">
           <button type="button" class="btn btn-secondary" (click)="labEditOpen.set(false)">{{ t('mode.cancel') }}</button>
           <button type="submit" class="btn btn-primary" [disabled]="labEditBusy()">{{ labEditBusy() ? t('labEdit.applying') : t('labEdit.apply') }}</button>
@@ -2073,7 +2073,7 @@
       <div class="flex items-center gap-2 border-b border-ink-800 px-3">
         <nb-icon name="search" [size]="15" class="text-ink-400" />
         <input
-          class="min-h-11 flex-1 bg-transparent text-sm text-ink-50 outline-none placeholder:text-ink-500"
+          class="min-h-11 flex-1 bg-transparent text-sm text-ink-50 outline-none placeholder:text-ink-400"
           name="palette"
           autocomplete="off"
           [placeholder]="t('cmd.placeholder')"
@@ -2097,12 +2097,12 @@
             <nb-icon [name]="it.icon" [size]="14" class="shrink-0 text-ink-400" />
             <span class="min-w-0 flex-1">
               <span class="block truncate text-xs text-ink-50">{{ it.label }}</span>
-              @if (it.hint) { <span class="block truncate text-[10.5px] text-ink-500">{{ it.hint }}</span> }
+              @if (it.hint) { <span class="block truncate text-[10.5px] text-ink-400">{{ it.hint }}</span> }
             </span>
-            <span class="shrink-0 text-[10px] text-ink-500 uppercase tracking-wider">{{ it.group }}</span>
+            <span class="shrink-0 text-[10px] text-ink-400 uppercase tracking-wider">{{ it.group }}</span>
           </button>
         } @empty {
-          <div class="px-3 py-6 text-center text-xs text-ink-500">{{ t('cmd.empty', { q: paletteQ() }) }}</div>
+          <div class="px-3 py-6 text-center text-xs text-ink-400">{{ t('cmd.empty', { q: paletteQ() }) }}</div>
         }
       </div>
     </div>

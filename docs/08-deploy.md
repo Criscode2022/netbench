@@ -15,8 +15,8 @@ npm test                  # motor y API
 npm run dev               # API :3001, web :4200, Eve :4010
 ```
 
-- Web: http://localhost:4200. En localhost usa `/api` y el WebSocket por el proxy de Angular (`proxy.conf.json`).
-- API: http://localhost:3001/api/health.
+- Web: `http://localhost:4200`. En localhost usa `/api` y el WebSocket por el proxy de Angular (`proxy.conf.json`).
+- API: `http://localhost:3001/api/health`.
 - Eve local usa el mismo modelo local que producción y llama a la API de `:3001`. `npm run dev` dice al arrancar si Bionic responde. No hay claves ni inicio de sesión.
 - Sin `DATABASE_URL`, cuentas y laboratorios viven en memoria.
 

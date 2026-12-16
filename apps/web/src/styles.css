@@ -13,7 +13,7 @@
   --color-ink-700: #212b3c;
   --color-ink-600: #2c384c;
   --color-ink-500: #3b4961;
-  --color-ink-400: #5c6b84;
+  --color-ink-400: #7a89a2; /* 4.5:1 or more on every ink-750..950 surface (WCAG AA small text) */
   --color-ink-300: #8492aa;
   --color-ink-200: #aeb9cc;
   --color-ink-100: #d6dde9;
@@ -118,7 +118,7 @@ summary {
     @apply inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-3 text-xs font-medium transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-[0_0_0_1px_rgb(6_182_212/0.35)] hover:bg-brand-500;
+    @apply bg-brand-700 text-white shadow-[0_0_0_1px_rgb(6_182_212/0.35)] hover:bg-[#155e75];
   }
   .btn-secondary {
     @apply border-ink-600 bg-ink-800 text-ink-100 hover:border-ink-500 hover:bg-ink-700;

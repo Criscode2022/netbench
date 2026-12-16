@@ -44,16 +44,39 @@ describe('health', () => {
   });
 });
 
-describe('eve reverse-proxy', () => {
-  it('GET /eve/v1/health is 200 from a live eve process or 502 if upstream is down', async () => {
-    const r = await request(server).get('/eve/v1/health');
-    if (r.status === 200) {
-      expect(r.body.ok).toBe(true);
-      expect(r.body.status).toBe('ready');
-    } else {
-      expect(r.status).toBe(502);
-      expect(r.body.ok).toBe(false);
-    }
+describe('CORS and security headers', () => {
+  it('answers the web app origin without credentials', async () => {
+    const r = await request(server).get('/api/health').set('Origin', 'https://netbench.cristiancode.dev').expect(200);
+    expect(r.headers['access-control-allow-origin']).toBe('https://netbench.cristiancode.dev');
+    expect(r.headers['access-control-allow-credentials']).toBeUndefined();
+  });
+
+  it('answers a localhost dev origin', async () => {
+    const r = await request(server).get('/api/health').set('Origin', 'http://localhost:4200').expect(200);
+    expect(r.headers['access-control-allow-origin']).toBe('http://localhost:4200');
+  });
+
+  it('gives any other origin no CORS headers, also on a preflight', async () => {
+    const r = await request(server).get('/api/health').set('Origin', 'https://evil.example').expect(200);
+    expect(r.headers['access-control-allow-origin']).toBeUndefined();
+    expect(r.headers['access-control-allow-credentials']).toBeUndefined();
+    const pre = await request(server)
+      .options('/api/health')
+      .set('Origin', 'https://evil.example')
+      .set('Access-Control-Request-Method', 'POST');
+    expect(pre.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('forbids framing and sniffing', async () => {
+    const r = await request(server).get('/api/health').expect(200);
+    expect(r.headers['x-frame-options']).toBe('DENY');
+    expect(r.headers['content-security-policy']).toBe("frame-ancestors 'none'");
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+    expect(r.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  });
+
+  it('has no /eve proxy any more: the web app calls netbench-eve directly', async () => {
+    await request(server).get('/eve/v1/health').expect(404);
   });
 });
 

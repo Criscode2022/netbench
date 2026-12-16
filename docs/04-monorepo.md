@@ -36,7 +36,7 @@ TypeScript puro, sin dependencias de ejecución. `package.json` apunta a `src/in
 | Fichero | Qué tiene |
 | --- | --- |
 | `main.ts` | Arranque: base de datos, aplicación, socket, `PORT` y `HOST` |
-| `create-app.ts` | CORS, el proxy `/eve` opcional y el WebSocket `/ws` |
+| `create-app.ts` | CORS, cabeceras de seguridad y el WebSocket `/ws` |
 | `http.ts` | Los controladores: salud, autenticación, laboratorios, sesiones, herramientas de Eve, comandos |
 | `sim.service.ts` | Las sesiones en memoria, el límite de llamadas, los `confirmToken` y la repetición idempotente |
 | `store.ts`, `db.ts` | Usuarios y laboratorios: un mapa en memoria delante de Postgres |

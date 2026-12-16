@@ -1578,7 +1578,7 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
     if (i.isRadio) return `${hover} ${i.operUp ? 'bg-violet-600/80 text-violet-50' : 'border border-violet-500/50 text-violet-300'}`;
     if (peer && i.operUp) return `${hover} bg-ok-500/80 text-ink-950`;
     if (peer && !i.operUp) return `${hover} bg-warn-500/80 text-ink-950`;
-    if (!i.adminUp) return `${hover} border border-ink-700 text-ink-500`;
+    if (!i.adminUp) return `${hover} border border-ink-700 text-ink-400`;
     return `${hover} border border-ink-500 text-ink-300`;
   }
 

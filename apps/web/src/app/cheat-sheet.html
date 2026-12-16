@@ -9,7 +9,7 @@
     <div class="flex items-center gap-2 border-b border-ink-700 px-4 py-3">
       <nb-icon name="book" [size]="16" class="text-brand-300" />
       <h2 id="nb-cheat-title" class="text-sm font-semibold text-ink-50">{{ t('cheat.title') }}</h2>
-      <span class="text-[10.5px] text-ink-500">{{ t('cheat.hint') }}</span>
+      <span class="text-[10.5px] text-ink-400">{{ t('cheat.hint') }}</span>
       <button type="button" class="btn btn-ghost btn-icon ml-auto" [attr.aria-label]="t('cheat.close')" (click)="close.emit()">
         <nb-icon name="x" [size]="16" />
       </button>
@@ -26,7 +26,7 @@
         </button>
       }
       <div class="relative ml-auto w-full sm:w-48">
-        <nb-icon name="search" [size]="12" class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ink-500" />
+        <nb-icon name="search" [size]="12" class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ink-400" />
         <input class="field min-h-8 pl-7" [ngModel]="q()" (ngModelChange)="q.set($event)" name="cheatq" [placeholder]="t('cheat.search')" autocomplete="off" />
       </div>
     </div>
@@ -34,7 +34,7 @@
       @if (loading()) {
         <div class="flex items-center gap-2 px-3 py-6 text-xs text-ink-400"><span class="spinner"></span> {{ t('cheat.loading') }}</div>
       } @else if (!filtered().length) {
-        <div class="px-3 py-6 text-center text-xs text-ink-500">{{ t('cheat.none', { q: q() }) }}</div>
+        <div class="px-3 py-6 text-center text-xs text-ink-400">{{ t('cheat.none', { q: q() }) }}</div>
       }
       @for (r of filtered(); track r.cmd) {
         <button

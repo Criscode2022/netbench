@@ -4,45 +4,32 @@ import type { INestApplication } from '@nestjs/common';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { SimService } from './sim.service.ts';
 import { RateLimitFilter } from './rate-limit.filter.ts';
-import http from 'node:http';
+import type { NextFunction, Request, Response } from 'express';
 
-const EVE_ORIGIN = process.env.EVE_ORIGIN || 'http://127.0.0.1:4010';
+/** The deployed web app, plus the Angular dev server and any other local port. */
+export const ALLOWED_ORIGINS: (string | RegExp)[] = [
+  'https://netbench.cristiancode.dev',
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+];
 
 export async function createApp(): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn', 'log'] });
+  // Auth is a Bearer token, never a cookie, so no credentials. Other origins get no CORS headers at all.
   // maxAge: the browser keeps the preflight for 10 minutes, so polling the state is one request, not two.
-  app.enableCors({ origin: true, credentials: true, exposedHeaders: ['Retry-After'], maxAge: 600 });
+  app.enableCors({ origin: ALLOWED_ORIGINS, exposedHeaders: ['Retry-After'], maxAge: 600 });
+  app.use(securityHeaders);
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new RateLimitFilter());
-  attachEveProxy(app);
   return app;
 }
 
-/** Reverse-proxy the eve Nitro server so GET /eve/v1/health is on the long-running API host. */
-function attachEveProxy(app: INestApplication): void {
-  const express = app.getHttpAdapter().getInstance() as {
-    use: (path: string, handler: (req: http.IncomingMessage & { url?: string; originalUrl?: string; method?: string; headers: http.IncomingHttpHeaders }, res: http.ServerResponse) => void) => void;
-  };
-  const forward = (prefix: string) => (req: http.IncomingMessage & { url?: string; method?: string; headers: http.IncomingHttpHeaders }, res: http.ServerResponse) => {
-    const rest = req.url && req.url !== '/' ? req.url : '';
-    const target = new URL(prefix + rest, EVE_ORIGIN);
-    const headers = { ...req.headers, host: target.host };
-    delete headers.connection;
-    const up = http.request(target, { method: req.method, headers }, (incoming) => {
-      res.writeHead(incoming.statusCode || 502, incoming.headers);
-      incoming.pipe(res);
-    });
-    up.on('error', () => {
-      if (!res.headersSent) {
-        res.statusCode = 502;
-        res.setHeader('content-type', 'application/json');
-        res.end(JSON.stringify({ ok: false, error: 'eve upstream unavailable' }));
-      }
-    });
-    req.pipe(up);
-  };
-  express.use('/eve', forward('/eve'));
-  express.use('/.well-known/workflow', forward('/.well-known/workflow'));
+/** The API serves JSON only: nothing may frame it, sniff it, or receive its URL as a referrer. */
+function securityHeaders(_req: Request, res: Response, next: NextFunction): void {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
 }
 
 export function attachWs(app: INestApplication): WebSocketServer {

@@ -25,16 +25,16 @@
 
 <div #out class="term scroll-thin min-h-0 flex-1 overflow-auto px-3 py-2 text-[11.5px] leading-[1.55]" (click)="focus()">
   @if (!lines().length) {
-    <div class="text-ink-500">{{ t('term.empty') }}</div>
+    <div class="text-ink-400">{{ t('term.empty') }}</div>
   }
   @for (line of lines(); track $index) {
     <pre
       class="whitespace-pre-wrap break-words"
-      [ngClass]="line.err ? 'text-danger-300' : line.cmd ? 'text-brand-200' : line.sys ? 'text-ink-500 italic' : 'text-ok-300/90'"
+      [ngClass]="line.err ? 'text-danger-300' : line.cmd ? 'text-brand-200' : line.sys ? 'text-ink-400 italic' : 'text-ok-300/90'"
     >{{ line.text }}</pre>
   }
   @if (busy()) {
-    <div class="mt-1 flex items-center gap-2 text-ink-500"><span class="spinner"></span> {{ t('reach.running') }}</div>
+    <div class="mt-1 flex items-center gap-2 text-ink-400"><span class="spinner"></span> {{ t('reach.running') }}</div>
   }
 </div>
 
@@ -63,7 +63,7 @@
   <span class="term max-w-[45%] shrink-0 truncate text-[11.5px] text-ok-400">{{ prompt() }}</span>
   <input
     #inp
-    class="term min-h-9 min-w-0 flex-1 bg-transparent text-[11.5px] text-ink-50 outline-none placeholder:text-ink-600"
+    class="term min-h-9 min-w-0 flex-1 bg-transparent text-[11.5px] text-ink-50 outline-none placeholder:text-ink-400"
     [value]="text()"
     (input)="text.set($any($event.target).value)"
     name="cli"

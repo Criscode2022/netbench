@@ -12,7 +12,7 @@
   </div>
   @if (tab() === 'packets') {
     <div class="relative ml-auto min-w-0 flex-1 max-w-48">
-      <nb-icon name="search" [size]="12" class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ink-500" />
+      <nb-icon name="search" [size]="12" class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ink-400" />
       <input
         class="field min-h-7 pl-7 text-[11px]"
         [ngModel]="q()"
@@ -50,7 +50,7 @@
 @if (tab() === 'packets') {
   <div class="scroll-thin min-h-0 flex-1 overflow-auto p-1.5">
     @if (!filtered().length) {
-      <div class="flex h-full flex-col items-center justify-center gap-2 px-4 py-6 text-center text-ink-500">
+      <div class="flex h-full flex-col items-center justify-center gap-2 px-4 py-6 text-center text-ink-400">
         <nb-icon name="activity" [size]="22" class="text-ink-600" />
         <div class="text-[11px] leading-snug">
           {{ packets().length ? t('pkt.emptyFilter') : t('pkt.empty') }}
@@ -73,9 +73,9 @@
               }
             </div>
             <div class="truncate text-[10.5px] text-ink-400">
-              {{ p.from.device }}<span class="text-ink-600">:{{ p.from.iface }}</span>
+              {{ p.from.device }}<span class="text-ink-400">:{{ p.from.iface }}</span>
               @if (p.to) {
-                → {{ p.to.device }}<span class="text-ink-600">:{{ p.to.iface }}</span>
+                → {{ p.to.device }}<span class="text-ink-400">:{{ p.to.iface }}</span>
               }
               · {{ p.reason }}
             </div>
@@ -84,18 +84,18 @@
         @if (selected()?.id === p.id) {
           <div class="border-t border-ink-700/60 px-2 py-2 text-[10.5px] leading-5 text-ink-200">
             <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-              <span class="text-ink-500">{{ t('pkt.result') }}</span>
+              <span class="text-ink-400">{{ t('pkt.result') }}</span>
               <span [ngClass]="p.drop ? 'text-danger-300' : 'text-ok-300'">{{ p.drop ? t('pkt.dropped') : t('pkt.forwarded') }} — {{ p.reason }}</span>
-              <span class="text-ink-500">{{ t('pkt.hop') }}</span>
+              <span class="text-ink-400">{{ t('pkt.hop') }}</span>
               <span class="font-mono">{{ p.from.device }}:{{ p.from.iface }}{{ p.to ? ' → ' + p.to.device + ':' + p.to.iface : '' }}</span>
               @if (p.srcIp || p.dstIp) {
-                <span class="text-ink-500">{{ p.srcIp?.includes(':') ? 'IPv6' : 'IPv4' }}</span>
+                <span class="text-ink-400">{{ p.srcIp?.includes(':') ? 'IPv6' : 'IPv4' }}</span>
                 <span class="font-mono">{{ p.srcIp ?? '—' }} → {{ p.dstIp ?? '—' }}</span>
               }
               @if (advanced()) {
-                <span class="text-ink-500">MAC</span>
+                <span class="text-ink-400">MAC</span>
                 <span class="font-mono">{{ p.srcMac }} → {{ p.dstMac }}</span>
-                <span class="text-ink-500">L2</span>
+                <span class="text-ink-400">L2</span>
                 <span class="font-mono">VLAN {{ p.vlan ?? '—' }} · SSID {{ p.ssid ?? '—' }} · TTL {{ p.ttl ?? '—' }}</span>
               }
             </div>
@@ -115,11 +115,11 @@
 } @else {
   <div class="scroll-thin min-h-0 flex-1 overflow-auto p-2 font-mono text-[10.5px] leading-5">
     @if (!log().length) {
-      <div class="px-2 py-6 text-center text-ink-500">{{ t('pkt.logEmpty') }}</div>
+      <div class="px-2 py-6 text-center text-ink-400">{{ t('pkt.logEmpty') }}</div>
     }
     @for (e of logRows(); track $index) {
       <div class="flex gap-2 text-ink-300">
-        <span class="shrink-0 text-ink-600">{{ e.time }}</span>
+        <span class="shrink-0 text-ink-400">{{ e.time }}</span>
         <span class="min-w-0 break-words">{{ e.msg }}</span>
       </div>
     }

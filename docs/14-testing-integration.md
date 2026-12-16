@@ -17,7 +17,7 @@ title: Testing · API
 | Grupo | Qué fija |
 | --- | --- |
 | Salud | `/api/health` devuelve contenido, no solo un 200 |
-| Proxy de Eve | `/eve/v1/health` da 200 con un eve detrás o 502 si no hay ninguno |
+| CORS y cabeceras | el origen de la web y `localhost` reciben CORS sin credenciales, otro origen no recibe nada; toda respuesta lleva las cabeceras contra el enmarcado; `/eve` ya no existe en la API (404) |
 | Sesiones, ruta y Check | El motivo de `get_path` es el del inspector; `run_check` en cada laboratorio incluido coincide con su tipo (los modelos pasan, los ejercicios fallan); el temario no filtra topologías ni soluciones; la solución solo existe para ejercicios y, aplicada, hace pasar Check; una sesión que no existe es 404 y no 500; un fallo típico da su motivo exacto |
 | Guardado de invitado | `save` devuelve un JSON que el navegador puede restaurar |
 | `confirmToken` y esquema | Sin token, `patch`, `config` y `build` son 403; con token funcionan; las herramientas de Eve encuentran la sesión más reciente de una `labKey`; `confirm` no cuenta para el límite; el token sale de la API, no del modelo; una `idempotencyKey` repetida devuelve la primera respuesta en vez de aplicar dos veces, también en `build_lab`; el límite responde 429 con `Retry-After`; un tipo de equipo desconocido se rechaza |
