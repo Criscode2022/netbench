@@ -20,7 +20,7 @@ import { parseArgs } from 'node:util';
 import { checkLabel } from './labels.ts';
 import { CASES, type EvalCase } from './cases.ts';
 import { ask, type Turn } from './eve-chat.ts';
-import { printable, summaries, type AttemptResult, type CaseResult, type RunReport } from './report.ts';
+import { printable, summaries, type AttemptResult, type CaseResult, type RunPart, type RunReport } from './report.ts';
 import { judge, snapshot } from './score.ts';
 import { readMachine, watchMachine } from './watchdog.ts';
 import { buildEveContext } from '../../web/src/app/eve-context.ts';
@@ -153,11 +153,13 @@ const report: RunReport = resumed ?? {
   settings,
   rounds,
   stopped: null,
-  machine: { start: await readMachine(), awake: null, worst: null },
+  parts: [],
   summary: summaries([]),
   cases: selected.map((c): CaseResult => ({ id: c.id, group: c.group, heldBack: !!c.heldBack, original: !!c.original, attempts: [] })),
 };
 report.stopped = null;
+const part: RunPart = { started: date, stopped: null, machine: { start: await readMachine(), awake: null, worst: null } };
+report.parts.push(part);
 
 const resultsDir = resolve(here, 'results');
 const transcriptsDir = resolve(agentDir, '.eve/eval-transcripts');
@@ -173,7 +175,7 @@ const save = () => {
 
 await wakeModel(report.model);
 const watchdog = await watchMachine();
-report.machine.awake = await readMachine();
+part.machine.awake = await readMachine();
 const app = await createApp();
 app.useLogger(['error', 'warn']);
 await app.listen(0, HOST);
@@ -265,9 +267,9 @@ try {
   watchdog.stop();
 }
 
-if (watchdog.signal.aborted) report.stopped = (watchdog.signal.reason as Error).message;
+if (watchdog.signal.aborted) report.stopped = part.stopped = (watchdog.signal.reason as Error).message;
 else report.finished = new Date().toISOString();
-report.machine.worst = watchdog.worst();
+part.machine.worst = watchdog.worst();
 save();
 console.log(`\n${printable(report)}\n\n${file}`);
 process.exit(report.stopped ? 3 : 0);

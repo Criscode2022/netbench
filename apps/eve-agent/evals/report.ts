@@ -40,6 +40,12 @@ export interface Summary extends Rate {
   medianSeconds: number | null;
 }
 
+export interface RunPart {
+  started: string;
+  stopped: string | null;
+  machine: { start: MachineState | null; awake: MachineState | null; worst: MachineState | null };
+}
+
 export interface RunReport {
   date: string;
   finished: string | null;
@@ -54,7 +60,8 @@ export interface RunReport {
   /** Why the run ended early, or null. */
   stopped: string | null;
   /** Before the run, once the model holds its memory, and the worst reading during the run. */
-  machine: { start: MachineState | null; awake: MachineState | null; worst: MachineState | null };
+  /** One entry per part: a run that the watchdog stopped goes on later with --resume. */
+  parts: RunPart[];
   summary: { all: Summary; tuning: Summary; heldBack: Summary; original: Summary; groups: Record<string, Summary> };
   cases: CaseResult[];
 }
