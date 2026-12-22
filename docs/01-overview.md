@@ -40,7 +40,7 @@ El motor es la única fuente de verdad. La web nunca decide si un paquete llega:
 | --- | --- |
 | Motor | TypeScript 5.9 sin dependencias de ejecución, módulos ES |
 | API | NestJS 11 sobre Express, `ws` para el socket local, `jsonwebtoken`, `bcryptjs`, `pg` |
-| Web | Angular 22.1, signals y sin Zone.js, Tailwind CSS 4.3, TypeScript 6.0 |
+| Web | Angular 22.3, signals y sin Zone.js, Tailwind CSS 4.3, TypeScript 6.0 |
 | Instructor | eve 0.47 con un modelo local: Qwen4 35B A3B en Bionic |
 | Datos | Postgres en Neon: usuarios y laboratorios guardados |
 | Pruebas | Vitest 3 y Supertest |

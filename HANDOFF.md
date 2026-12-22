@@ -516,7 +516,7 @@ These are ideas, not commitments:
 - Recable/no-shut existing Gi0/3 on old sessions without asking the user to delete the cable.
 - Persist Basic/Advanced/Focus per user account, not only localStorage.
 - Dedicated `POST /sessions/:id/state` (or `/labs` on builtin id) that does not let a signed-in autosave overwrite a row keyed by a builtin lab id.
-- Add a GitHub Actions workflow for tests, type checks and the web build; today only the API deploy runs the tests.
+- Make the web and Eve deploys wait for GitHub Actions (`.github/workflows/ci.yml` tests every push); today only the API deploy runs the tests itself.
 - Bump root `package.json` `engines.node` to `>=24` (eve's real requirement).
 - Desktop Basic is unused; only phones. Desktop uses Simple vs Advanced.
 - Console cable (out-of-band CLI) — not in the palette.
