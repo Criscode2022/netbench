@@ -7,11 +7,14 @@
     "dev": "node ./dev.mjs",
     "dev:plain": "eve dev --host 127.0.0.1 --port 4010 --no-ui",
     "build": "eve build",
-    "start": "eve start --host ${HOST:-127.0.0.1} --port ${PORT:-4010}"
+    "start": "eve start --host ${HOST:-127.0.0.1} --port ${PORT:-4010}",
+    "evals": "tsx --tsconfig evals/tsconfig.json evals/run.ts",
+    "test": "vitest run evals",
+    "typecheck:evals": "tsc -p evals/tsconfig.json"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.84",
-    "eve": "latest",
+    "eve": "0.47.6",
     "just-bash": "^3.4.2",
     "undici": "^7.30.2",
     "zod": "^4.1.5"

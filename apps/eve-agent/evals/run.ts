@@ -1,0 +1,249 @@
+/**
+ * Runs Eve's evals against the local model and writes one JSON file: `npm run evals` at the root of the repository.
+ *
+ *   --rounds 3            how many times each case runs (default 3)
+ *   --cases a,b           only these cases
+ *   --only tuning         or held-back
+ *   --label "text"        a name for the run
+ *   --pause 10            seconds between cases, so other apps on the Mac get their turn at the model
+ *   --resume file.json    carry on with a run that stopped; cases already done are kept
+ *
+ * It starts its own API (in memory, no database) and its own Eve on spare ports, one question at a time.
+ */
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+import { checkLabel } from './labels.ts';
+import { CASES, type EvalCase } from './cases.ts';
+import { ask, type Turn } from './eve-chat.ts';
+import { printable, summaries, type AttemptResult, type CaseResult, type RunReport } from './report.ts';
+import { judge, snapshot } from './score.ts';
+import { readMachine, watchMachine } from './watchdog.ts';
+import { buildEveContext } from '../../web/src/app/eve-context.ts';
+import type { LabState } from '../../web/src/app/api.ts';
+
+// Set before the API loads, so it can only keep its data in memory.
+process.env['DATABASE_URL'] = '';
+const { createApp } = await import('../../api/src/create-app.ts');
+const { SimService } = await import('../../api/src/sim.service.ts');
+
+const here = dirname(fileURLToPath(import.meta.url));
+const agentDir = resolve(here, '..');
+const repo = resolve(agentDir, '../..');
+const HOST = '127.0.0.1';
+const TURN_TIMEOUT_MS = 6 * 60_000;
+/** The web sends a failed turn again; so does the runner, but only for a model or server failure. */
+const RESENDS = 2;
+
+const { values: args } = parseArgs({
+  options: {
+    rounds: { type: 'string', default: '3' },
+    cases: { type: 'string' },
+    only: { type: 'string' },
+    label: { type: 'string', default: 'run' },
+    pause: { type: 'string', default: '10' },
+    resume: { type: 'string' },
+  },
+});
+
+function pickCases(): EvalCase[] {
+  const ids = args.cases?.split(',').map((s) => s.trim());
+  const unknown = ids?.filter((id) => !CASES.some((c) => c.id === id));
+  if (unknown?.length) throw new Error(`no case called ${unknown.join(', ')}`);
+  if (args.only && args.only !== 'tuning' && args.only !== 'held-back') throw new Error('--only takes tuning or held-back');
+  return CASES.filter((c) => (!ids || ids.includes(c.id)) && (!args.only || (args.only === 'held-back') === !!c.heldBack));
+}
+
+const freePort = () =>
+  new Promise<number>((done, fail) => {
+    const s = createServer();
+    s.once('error', fail);
+    s.listen(0, HOST, () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => done(port));
+    });
+  });
+
+const git = (...a: string[]) => execFileSync('git', a, { cwd: repo, encoding: 'utf8' }).trim();
+
+async function modelInfo(): Promise<RunReport['model']> {
+  const server = (process.env['EVE_BIONIC_URL']?.trim() || 'http://127.0.0.1:1235/v1').replace(/\/+$/, '');
+  const { EVE_MODEL } = await import('../agent/lib/model.ts');
+  const id = EVE_MODEL.replace(/^bionic\//, '');
+  const r = await fetch(server.replace(/\/v1$/, '/api/v0/models'), { signal: AbortSignal.timeout(5000) });
+  const found = ((await r.json()) as { data: { id: string; state?: string; quantization?: string; loaded_context_length?: number }[] }).data.find((m) => m.id === id);
+  if (found?.state !== 'loaded') throw new Error(`${id} is not loaded at ${server}. Load it first: loading a second model would fill the Mac's memory.`);
+  return { id, quantization: found.quantization, contextTokens: found.loaded_context_length, server };
+}
+
+async function startEve(apiUrl: string): Promise<{ url: string; process: ChildProcess }> {
+  const env = { ...process.env, NETBENCH_API_URL: apiUrl };
+  execFileSync('npx', ['eve', 'build'], { cwd: agentDir, env, stdio: ['ignore', 'ignore', 'inherit'] });
+  const port = await freePort();
+  // Its own process group, so stopping it also stops the server that the eve command starts.
+  const child = spawn('npx', ['eve', 'start', '--host', HOST, '--port', String(port)], { cwd: agentDir, env, stdio: ['ignore', 'ignore', 'inherit'], detached: true });
+  const url = `http://${HOST}:${port}`;
+  for (let i = 0; i < 60; i++) {
+    if (child.exitCode !== null) throw new Error(`eve start ended with code ${child.exitCode}`);
+    const ok = await fetch(`${url}/eve/v1/health`).then((r) => r.ok, () => false);
+    if (ok) return { url, process: child };
+    await sleep(500);
+  }
+  throw new Error('Eve did not start within 30 s');
+}
+
+const stopEve = (p: ChildProcess) => {
+  try {
+    process.kill(-p.pid!, 'SIGTERM');
+  } catch {
+    // Already gone.
+  }
+};
+
+const seconds = (ms: number | null) => (ms === null ? null : Math.round(ms / 100) / 10);
+
+const selected = pickCases();
+const rounds = Number(args.rounds);
+const pauseMs = Number(args.pause) * 1000;
+if (!Number.isInteger(rounds) || rounds < 1 || !(pauseMs >= 0)) throw new Error('--rounds and --pause take numbers');
+
+const uncommitted = git('status', '--porcelain').split('\n').filter((l) => l && !l.includes('evals/results/'));
+const commit = git('rev-parse', 'HEAD');
+const eveVersion = (JSON.parse(readFileSync(resolve(repo, 'node_modules/eve/package.json'), 'utf8')) as { version: string }).version;
+const settings = Object.fromEntries(Object.entries(process.env).filter(([k, v]) => /^(EVE|NB)_/.test(k) && v)) as Record<string, string>;
+
+const date = new Date().toISOString();
+const resumed = args.resume ? (JSON.parse(readFileSync(args.resume, 'utf8')) as RunReport) : null;
+if (resumed && (resumed.commit !== commit || resumed.eveVersion !== eveVersion)) throw new Error('--resume needs the same commit and eve version as the run it continues');
+
+const report: RunReport = resumed ?? {
+  date,
+  finished: null,
+  label: args.label,
+  commit,
+  uncommitted,
+  eveVersion,
+  model: await modelInfo(),
+  settings,
+  rounds,
+  stopped: null,
+  machine: { start: await readMachine(), worst: null },
+  summary: summaries([]),
+  cases: selected.map((c): CaseResult => ({ id: c.id, group: c.group, heldBack: !!c.heldBack, original: !!c.original, attempts: [] })),
+};
+report.stopped = null;
+
+const resultsDir = resolve(here, 'results');
+const transcriptsDir = resolve(agentDir, '.eve/eval-transcripts');
+const name = `${report.date.slice(0, 16).replace(/[:T]/g, '-')}-${report.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const file = resolve(resultsDir, `${name}.json`);
+mkdirSync(resultsDir, { recursive: true });
+mkdirSync(transcriptsDir, { recursive: true });
+
+const save = () => {
+  report.summary = summaries(report.cases);
+  writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+};
+
+const watchdog = await watchMachine();
+const app = await createApp();
+app.useLogger(['error', 'warn']);
+await app.listen(0, HOST);
+const apiUrl = `http://${HOST}:${(app.getHttpServer().address() as { port: number }).port}`;
+const sim = app.get(SimService);
+
+/** Every CLI line that reaches a lab, whichever tool or subagent sent it. */
+const commandsRun = new Map<string, string[]>();
+const note = (id: string, lines: string[]) => commandsRun.set(id, [...(commandsRun.get(id) ?? []), ...lines]);
+const { applyConfig, applyPatch } = sim;
+sim.applyConfig = (s, deviceId, commands) => {
+  note(s.id, commands);
+  return applyConfig.call(sim, s, deviceId, commands);
+};
+sim.applyPatch = (s, raw) => {
+  note(s.id, ((raw as { configs?: { commands: string[] }[] } | undefined)?.configs ?? []).flatMap((c) => c.commands));
+  return applyPatch.call(sim, s, raw);
+};
+
+let eve: Awaited<ReturnType<typeof startEve>> | undefined;
+
+async function attempt(c: EvalCase, round: number): Promise<AttemptResult> {
+  for (let resends = 0; ; resends++) {
+    const labKey = `eval-${c.id}-${round}-${resends}`.slice(0, 64);
+    const session = sim.create(c.lab(), 'evals', true, labKey);
+    const before = snapshot(session.engine);
+    // What the web knows after the user pressed Check, which is the usual way to find out that a lab is broken.
+    session.engine.check();
+    const context = buildEveContext({
+      labKey,
+      engineSession: session.id,
+      state: session.engine.getState() as unknown as LabState,
+      selected: null,
+      selectedPacket: null,
+      lastCheck: null,
+      trace: null,
+      checkLabel,
+    });
+    const turn: Turn = await ask({ host: eve!.url, message: `${context}\n\n${c.prompt}`, approval: c.approval ?? 'auto', timeoutMs: TURN_TIMEOUT_MS, signal: watchdog.signal });
+    const outcome = { engine: session.engine, before, after: snapshot(session.engine), reply: turn.reply, commandsRun: commandsRun.get(session.id) ?? [], approvals: turn.approvals };
+    const verdict = judge(c.rules, outcome);
+    sim.sessions.delete(session.id);
+    const passed = verdict.passed && !turn.error;
+    // Held-back transcripts go to their own file, so tuning can leave them unread.
+    appendFileSync(
+      resolve(transcriptsDir, `${name}${c.heldBack ? '.held-back' : ''}.md`),
+      `\n## ${c.id}, round ${round}: ${passed ? 'passed' : 'FAILED'}\n\n${verdict.rules.map((r) => `- ${r.ok ? 'ok' : 'FAIL'} ${r.rule}: ${r.detail}`).join('\n')}\n- error: ${turn.error}\n- ran: ${outcome.commandsRun.join(' | ')}\n\n${turn.trace.join('\n')}\n`,
+    );
+    const outOfTime = turn.totalMs >= TURN_TIMEOUT_MS;
+    if (turn.error && !outOfTime && !watchdog.signal.aborted && resends < RESENDS) {
+      await sleep([5000, 12_000][resends]!);
+      continue;
+    }
+    return {
+      round,
+      passed,
+      error: turn.error,
+      resends,
+      seconds: seconds(turn.totalMs)!,
+      firstSignSeconds: { event: seconds(turn.firstEventMs), action: seconds(turn.firstActionMs), text: seconds(turn.firstTextMs) },
+      rules: verdict.rules,
+      approvals: turn.approvals,
+    };
+  }
+}
+
+try {
+  eve = await startEve(apiUrl);
+  console.log(`${report.label}: ${selected.length} cases × ${rounds}, ${report.model.id}, eve ${eveVersion}, commit ${commit.slice(0, 7)}${uncommitted.length ? ' + uncommitted changes' : ''}`);
+  run: for (let round = 1; round <= rounds; round++) {
+    for (const c of selected) {
+      const entry = report.cases.find((x) => x.id === c.id);
+      if (!entry) throw new Error(`${c.id} is not part of the run being resumed`);
+      if (entry.attempts.some((a) => a.round === round)) continue;
+      if (watchdog.signal.aborted) break run;
+      const a = await attempt(c, round);
+      // Cut short by the machine, not judged: the case runs again on --resume.
+      if (watchdog.signal.aborted) break run;
+      entry.attempts.push(a);
+      save();
+      const why = c.heldBack ? '' : (a.error ?? a.rules.filter((r) => !r.ok).map((r) => `${r.rule}: ${r.detail}`).join('; '));
+      console.log(`${new Date().toTimeString().slice(0, 8)} ${round} ${a.passed ? 'pass' : 'FAIL'} ${c.id} ${a.seconds} s ${why.slice(0, 220)}`);
+      await sleep(pauseMs);
+    }
+  }
+} finally {
+  if (eve) stopEve(eve.process);
+  await app.close();
+  watchdog.stop();
+}
+
+if (watchdog.signal.aborted) report.stopped = (watchdog.signal.reason as Error).message;
+else report.finished = new Date().toISOString();
+report.machine.worst = watchdog.worst();
+save();
+console.log(`\n${printable(report)}\n\n${file}`);
+process.exit(report.stopped ? 3 : 0);

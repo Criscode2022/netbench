@@ -37,6 +37,7 @@ import {
   type SwitchProfile,
 } from './api';
 import { EveClient } from './eve-client';
+import { buildEveContext, gatewayOf } from './eve-context';
 import { Flag } from './flags';
 import { Icon, KIND_ICON, type IconName } from './icons';
 import { Terminal, quickCommandsFor, type TermLine } from './terminal';
@@ -1404,8 +1405,7 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
 
   /** Default gateway as the engine reports it in running-config (`ip route 0.0.0.0 0.0.0.0 GW` or `ip default-gateway`). */
   protected gatewayOf(d: DeviceState): string | null {
-    const m = d.runningConfig.match(/^ip route 0\.0\.0\.0 0\.0\.0\.0 (\S+)/m) ?? d.runningConfig.match(/^ip default-gateway (\S+)/m);
-    return m?.[1] ?? null;
+    return gatewayOf(d);
   }
 
   /** Router/firewall/cloud address on this host's own subnet, else the .1 of that subnet. */
@@ -3183,46 +3183,17 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
     return this.eveContext();
   }
 
-  /**
-   * Context block prepended to every message. Engine facts only (addresses, gateways, port state, last check,
-   * recent drops) so the model rarely needs a get_lab_state round trip. Capped so a 40-device lab stays compact.
-   */
+  /** The lab as Eve sees it, prepended to every message (`eve-context.ts`, shared with the agent evals). */
   private eveContext(): string {
-    const st = this.api.state();
-    const sid = this.api.sessionId() ?? '';
-    const sel = this.selected();
-    const pkt = this.selectedPkt();
-    const lines = [
-      '[NetBench context]',
-      `labSessionId=${sid}`,
-      `labId=${sid}`,
-      `labName=${st?.name ?? ''}`,
-      st?.goal ? `goal=${st.goal}` : '',
-      sel ? `selectedDevice=${sel.name} id=${sel.id} kind=${sel.kind}${sel.switchProfile ? ` switchProfile=${sel.switchProfile}` : ''}` : 'selectedDevice=none',
-      pkt ? `selectedPacket=${pkt.proto} ${pkt.srcIp ?? ''} → ${pkt.dstIp ?? ''} reason=${pkt.reason}` : 'selectedPacket=none',
-    ];
-    if (st) {
-      lines.push(`devices(${st.devices.length}):`);
-      for (const d of st.devices.slice(0, 40)) {
-        const ips = d.ifaces.filter((i) => i.ipv4?.ip).map((i) => `${i.name}=${i.ipv4!.ip}/${i.ipv4!.prefix}`).join(',');
-        const gw = this.gatewayOf(d);
-        const ports = this.usedPortRows(d)
-          .map((p) => `${p.name}→${p.peer?.device}${p.up ? '' : `(${p.status})`}`)
-          .join(',');
-        lines.push(`- ${d.name} ${d.kind}${d.switchProfile ? ` profile=${d.switchProfile}${d.ipRouting ? ' ip-routing=on' : ''}` : ''} id=${d.id}${ips ? ` ip:${ips}` : ''}${gw ? ` gw:${gw}` : ''}${d.associatedSsid ? ` wifi:${d.associatedSsid}` : ''}${ports ? ` ports:${ports}` : ' ports:none'}`);
-      }
-      const last = this.checkResult() ?? st.lastCheck;
-      if (last) lines.push(`lastCheck=${last.ok ? 'PASS' : 'FAIL'} ${last.results.map((r) => `${r.ok ? 'ok' : 'FAIL'}:${this.checkLabel(r.check)}${r.ok ? '' : ` (${r.reason})`}`).join('; ')}`);
-      else lines.push('lastCheck=not run yet');
-      const drops = st.packets.filter((p) => p.drop).slice(-3);
-      if (drops.length) lines.push(`recentDrops=${drops.map((p) => `${p.proto} ${p.srcIp ?? p.srcMac}→${p.dstIp ?? p.dstMac} at ${p.from.device}:${p.from.iface} "${p.reason}"`).join(' | ')}`);
-      const t = this.trace();
-      if (t && !t.ok) lines.push(`lastTrace=${t.label}: dropped at ${t.dropDevice ?? '?'} "${t.reason}"`);
-    }
-    lines.push(
-      'Use labId=labSessionId (the value above, verbatim) on every tool. Never pass confirmToken; the host mints it and mutating tools run immediately. Eight device kinds only. OSPF area 0. No BGP/MPLS/VXLAN/802.1X.',
-    );
-    return lines.filter(Boolean).join('\n');
+    return buildEveContext({
+      sessionId: this.api.sessionId() ?? '',
+      state: this.api.state(),
+      selected: this.selected(),
+      selectedPacket: this.selectedPkt(),
+      lastCheck: this.checkResult(),
+      trace: this.trace(),
+      checkLabel: (c) => this.checkLabel(c),
+    });
   }
 
   protected async explain() {
