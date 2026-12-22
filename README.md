@@ -83,3 +83,7 @@ TypeScript · Angular 22 (zoneless, signals) · NestJS 11 · [eve](https://www.n
 There are 20 documents in [`docs/`](docs/README.md), in Spanish. Good places to start: [the overview](docs/01-overview.md), [the engine](docs/17-engine.md), [the labs](docs/19-curriculum.md), [the commands](docs/20-commands.md) and [the decisions behind it](docs/09-decisions.md). Deployment is in [the runbook](docs/08-deploy.md).
 
 **Continuing this repo, as a person or a coding agent:** read [HANDOFF.md](HANDOFF.md) before changing code. It covers the architecture, the Basic, mobile and desktop interface modes, Eve, the deploy addresses, and what not to break.
+
+## License
+
+The code is under the [MIT License](LICENSE).

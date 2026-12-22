@@ -2,6 +2,7 @@
   "name": "netbench",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "description": "NetBench \u2014 browser network lab for junior network and systems administrators",
   "workspaces": [
     "packages/*",
