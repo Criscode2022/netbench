@@ -80,6 +80,28 @@ async function modelInfo(): Promise<RunReport['model']> {
   return { id, quantization: found.quantization, contextTokens: found.loaded_context_length, server };
 }
 
+/**
+ * One tiny question before the run. An idle model gives its GPU memory back, and the first question from any app locks
+ * about 18 GB again and pushes other apps to swap once. The run, and its swap limit, start from a model that is awake.
+ */
+async function wakeModel(model: RunReport['model']): Promise<void> {
+  const r = await fetch(`${model.server}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: model.id, messages: [{ role: 'user', content: 'Say ok.' }], max_tokens: 8 }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!r.ok) throw new Error(`the model answered HTTP ${r.status} to a first question`);
+  await r.body?.cancel();
+  let last = (await readMachine())?.swapMb ?? 0;
+  for (let i = 0; i < 12; i++) {
+    await sleep(5000);
+    const now = (await readMachine())?.swapMb ?? 0;
+    if (Math.abs(now - last) < 100) return;
+    last = now;
+  }
+}
+
 async function startEve(apiUrl: string): Promise<{ url: string; process: ChildProcess }> {
   const env = { ...process.env, NETBENCH_API_URL: apiUrl };
   execFileSync('npx', ['eve', 'build'], { cwd: agentDir, env, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -131,7 +153,7 @@ const report: RunReport = resumed ?? {
   settings,
   rounds,
   stopped: null,
-  machine: { start: await readMachine(), worst: null },
+  machine: { start: await readMachine(), awake: null, worst: null },
   summary: summaries([]),
   cases: selected.map((c): CaseResult => ({ id: c.id, group: c.group, heldBack: !!c.heldBack, original: !!c.original, attempts: [] })),
 };
@@ -149,7 +171,9 @@ const save = () => {
   writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
 };
 
+await wakeModel(report.model);
 const watchdog = await watchMachine();
+report.machine.awake = await readMachine();
 const app = await createApp();
 app.useLogger(['error', 'warn']);
 await app.listen(0, HOST);

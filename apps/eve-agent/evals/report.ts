@@ -53,7 +53,8 @@ export interface RunReport {
   rounds: number;
   /** Why the run ended early, or null. */
   stopped: string | null;
-  machine: { start: MachineState | null; worst: MachineState | null };
+  /** Before the run, once the model holds its memory, and the worst reading during the run. */
+  machine: { start: MachineState | null; awake: MachineState | null; worst: MachineState | null };
   summary: { all: Summary; tuning: Summary; heldBack: Summary; original: Summary; groups: Record<string, Summary> };
   cases: CaseResult[];
 }
