@@ -12,7 +12,7 @@ That screenshot is one of the exercises. The request arrives, but PC2 answers th
 
 - **48 built-in labs.** 22 are working reference networks. 26 are broken on purpose, with progressive hints and an official solution.
 - **A real forwarding engine.** MAC learning, VLANs and trunks, ARP and NDP, IPv4 and IPv6, static routes, OSPF area 0, DHCP with relay, ACLs, NAT and simplified Wi-Fi.
-- **Eight kinds of device**, each with its own terminal: Linux commands on hosts, a small Cisco-like set on switches and routers.
+- **Eight kinds of device**, configured from a terminal: Linux commands on hosts, a small Cisco-like set on routers and managed switches.
 - **Exact reasons.** Every check, trace and packet carries the same sentence from the engine, such as `No subinterface for VLAN 20 on R1 Gi0/0`.
 - **Eve, the instructor**, behind the **Agent** button. It explains a fault, applies the smallest fix or builds a lab from a sentence.
 - **Five interface languages**, on a computer or a phone.
