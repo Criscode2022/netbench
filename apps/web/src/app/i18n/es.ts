@@ -569,7 +569,7 @@ export const ES: Record<MessageKey, string> = {
   'welcome.lead':
     'Cablea dispositivos, asígnales direcciones, haz ping — y ve exactamente por qué se descartó un paquete.',
   'welcome.s1': 'Elige un lab',
-  'welcome.s1b': 'Ocho escenarios, del más fácil al más difícil. Cada uno tiene un objetivo y una lista de comprobación.',
+  'welcome.s1b': '48 labs: 22 redes que funcionan para explorar y 26 rotas para arreglar. Cada uno tiene un objetivo y una lista de comprobación.',
   'welcome.s2': 'Arréglalo',
   'welcome.s2b':
     'Selecciona un dispositivo para ver pistas, puertos, IPs y una herramienta Ping/Traza — o escribe comandos reales en el terminal.',

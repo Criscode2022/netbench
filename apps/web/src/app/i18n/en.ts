@@ -504,7 +504,7 @@ export const EN = {
   'welcome.title': 'A network lab you can break safely',
   'welcome.lead': 'Cable devices, give them addresses, ping — and see exactly why a packet was dropped.',
   'welcome.s1': 'Pick a lab',
-  'welcome.s1b': 'Eight scenarios, easiest first. Each has a goal and a checklist.',
+  'welcome.s1b': '48 labs: 22 working networks to explore and 26 broken ones to fix. Each has a goal and a checklist.',
   'welcome.s2': 'Fix it',
   'welcome.s2b': 'Select a device for hints, ports, IPs and a Ping/Trace tool — or type real commands in the terminal.',
   'welcome.s3': 'Check',

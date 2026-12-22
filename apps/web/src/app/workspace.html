@@ -1866,7 +1866,7 @@
       <div class="flex flex-wrap items-center justify-end gap-2 border-t border-ink-800 px-6 py-4">
         @if (!isNarrow()) { <span class="mr-auto text-[11px] text-ink-400">{{ t('welcome.keys', { key: '?' }) }}</span> }
         <button type="button" class="btn btn-secondary btn-lg" (click)="dismissWelcome()">{{ t('welcome.explore') }}</button>
-        <button type="button" class="btn btn-primary btn-lg" (click)="dismissWelcome(true)">{{ t('welcome.start') }} <nb-icon name="arrow-right" [size]="14" /></button>
+        <button type="button" class="btn btn-primary btn-lg" [disabled]="loading()" (click)="dismissWelcome(true)">{{ t('welcome.start') }} <nb-icon name="arrow-right" [size]="14" /></button>
       </div>
     </div>
   </div>

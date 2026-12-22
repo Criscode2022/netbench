@@ -586,7 +586,7 @@ export const FR: Record<MessageKey, string> = {
     'Câblez des équipements, donnez-leur des adresses, pinguez — et voyez exactement pourquoi un paquet a été abandonné.',
   'welcome.s1': 'Choisissez un laboratoire',
   'welcome.s1b':
-    'Huit scénarios, du plus simple au plus difficile. Chacun a un objectif et une liste de contrôles.',
+    '48 laboratoires : 22 réseaux qui fonctionnent à explorer et 26 en panne à réparer. Chacun a un objectif et une liste de contrôles.',
   'welcome.s2': 'Corrigez-le',
   'welcome.s2b':
     'Sélectionnez un équipement pour les indices, ports, IP et un outil Ping/Trace — ou saisissez de vraies commandes dans le terminal.',

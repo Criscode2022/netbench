@@ -506,7 +506,7 @@ export const PT: Record<MessageKey, string> = {
   'welcome.title': 'Um lab de redes que você pode partir em segurança',
   'welcome.lead': 'Ligue dispositivos com cabos, atribua endereços, faça ping — e veja exatamente por que um pacote foi descartado.',
   'welcome.s1': 'Escolha um lab',
-  'welcome.s1b': 'Oito cenários, do mais fácil para o mais difícil. Cada um tem um objetivo e uma lista de verificação.',
+  'welcome.s1b': '48 labs: 22 redes que funcionam para explorar e 26 avariadas para corrigir. Cada um tem um objetivo e uma lista de verificação.',
   'welcome.s2': 'Corrija',
   'welcome.s2b': 'Selecione um dispositivo para dicas, portas, IPs e uma ferramenta Ping/Trace — ou escreva comandos reais no terminal.',
   'welcome.s3': 'Verificar',

@@ -586,7 +586,7 @@ export const DE: Record<MessageKey, string> = {
     'Verkabeln Sie Geräte, vergeben Sie Adressen, pingen Sie — und sehen Sie genau, warum ein Paket verworfen wurde.',
   'welcome.s1': 'Labor wählen',
   'welcome.s1b':
-    'Acht Szenarien, das einfachste zuerst. Jedes hat ein Ziel und eine Checkliste.',
+    '48 Labore: 22 funktionierende Netze zum Erkunden und 26 defekte zum Reparieren. Jedes hat ein Ziel und eine Checkliste.',
   'welcome.s2': 'Reparieren',
   'welcome.s2b':
     'Wählen Sie ein Gerät für Hinweise, Ports, IPs und ein Ping-/Trace-Werkzeug — oder tippen Sie echte Befehle im Terminal.',

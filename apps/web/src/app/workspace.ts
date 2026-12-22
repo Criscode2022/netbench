@@ -618,12 +618,14 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
     this.loading.set(true);
     this.loadError.set(null);
     try {
+      const shared = this.readShareHash();
+      // Greet before the first lab loads: a visitor who has started one must not be interrupted.
+      if (!shared && localStorage.getItem(WELCOME_KEY) !== '1') this.welcomeOpen.set(true);
       const b = await this.api.builtins();
       this.labs.set(b.labs);
       this.builtinIds = new Set(b.labs.map((l) => l.id));
       const guestLab = this.api.readGuestLab();
       let how: 'shared' | 'attached' | 'opened' = 'opened';
-      const shared = this.readShareHash();
       if (shared) {
         await this.api.open(undefined, shared);
         history.replaceState(null, '', location.pathname + location.search);
@@ -643,8 +645,8 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
       if (how === 'shared') this.toast(this.t('toast.openedShared'), 'success');
       if (how === 'attached') this.toast(this.t('toast.resumed'), 'info');
       void this.loadMyLabs();
-      if (how !== 'shared' && localStorage.getItem(WELCOME_KEY) !== '1') this.welcomeOpen.set(true);
     } catch (e) {
+      this.welcomeOpen.set(false);
       this.loadError.set(this.errMsg(e));
     } finally {
       this.loading.set(false);
