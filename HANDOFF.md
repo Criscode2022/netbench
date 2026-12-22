@@ -216,7 +216,7 @@ Docker image: `apps/api/Dockerfile` (monorepo context) builds the API only. Eve 
 Env: `PORT`, `HOST` (listen address; default `0.0.0.0`, the hosting platform sets `127.0.0.1`), `JWT_SECRET`, `DATABASE_URL`.
 
 Run: `npm run start -w @netbench/api` → `http://127.0.0.1:3001/api/health`  
-Tests: `npm test -w @netbench/api` (37 tests).
+Tests: `npm test -w @netbench/api` (41 tests).
 
 ---
 
@@ -386,7 +386,7 @@ If API is down, the UI still loads but labs/CLI fail (`ECONNREFUSED 3001`). macO
 
 ```bash
 npm test -w @netbench/engine   # 64
-npm test -w @netbench/api      # 37
+npm test -w @netbench/api      # 41
 ```
 
 `npm run build -w @netbench/engine` and `-w @netbench/api` (`tsc --noEmit`) both pass clean (checked 2026-11-18).

@@ -51,7 +51,7 @@ En noviembre de 2026 Eve se quedó sin modelos (los de su cadena salieron del pl
 
 - **48 laboratorios** comprobados en cada ejecución de los tests: los 22 modelos pasan tal cual, los 26 ejercicios fallan tal cual y pasan con su parche, y aplicarlo dos veces no rompe nada.
 - **El mismo motivo en todas partes**: un test comprueba que la caída de `get_path` es la misma que enseña el inspector de paquetes.
-- **101 tests** (64 del motor, 37 de la API) en unos 3 segundos, y **7 evals** de Eve. `tsc --noEmit` pasa limpio en el motor y en la API.
+- **105 tests** (64 del motor, 41 de la API). `tsc --noEmit` pasa limpio en el motor y en la API.
 - **Desplegado en cada push**, con los tests como puerta, desde el 18 de noviembre de 2026; desde el 20, la web, la API y Eve en la misma plataforma y sin servicios de pago.
 - **Cinco idiomas** en la interfaz.
 

@@ -72,7 +72,7 @@ Hasta el 20 de noviembre de 2026 Eve vivía en Vercel y usaba modelos en la nube
 
 ## Evals
 
-Siete conversaciones con un modelo de verdad comprueban que Eve nombra la causa correcta y no construye lo que no existe. Ver [Testing · Eve y navegador](./15-testing-e2e.md).
+Unas conversaciones con un modelo de verdad comprueban si Eve nombra la causa correcta y no construye lo que no existe. En la última ejecución, del 19 y 20 de noviembre de 2026 con los 9B locales, pasó 1 de 7; con el modelo actual no se han vuelto a correr. Ver [Testing · Eve y navegador](./15-testing-e2e.md).
 
 ## Límites
 

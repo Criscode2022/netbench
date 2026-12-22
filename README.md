@@ -1,88 +1,83 @@
 # NetBench
 
-Browser network lab for a junior network and systems administrator — plus **Eve**, an instructor agent built with [eve](https://www.npmjs.com/package/eve) that runs on local models.
+A network lab that runs in the browser, for people starting out as network or systems administrators. You cable devices, configure them from a terminal and send traffic. When a packet is dropped, NetBench says where and why. An AI instructor reads the same simulator and explains or fixes the fault.
 
-**Continuing this repo (coding agents):** read [`HANDOFF.md`](./HANDOFF.md) first. It covers architecture, UI modes (Basic / mobile / desktop), Eve, deploy URLs, and what not to regress.
+**[Live demo](https://netbench.cristiancode.dev)** (no account needed) · **[Case study](https://cristiancode.dev/featured/netbench)** · **[Documentation](https://cristiancode.dev/featured/netbench/docs)**
 
-Not Packet Tracer. Not a CCIE catalog. Eight stable device kinds, three realistic switch profiles, dual-stack IPv4/IPv6, honest drops.
+![A failed check in NetBench: the ping from PC1 reaches PC2, whose reply is dropped with "ARP timeout for 10.0.1.254 at PC2"](docs/images/check-failed.jpg)
 
-- **Try it:** https://netbench.cristiancode.dev/ (no account needed)
-- **Case study and docs:** https://cristiancode.dev/featured/netbench, from [`docs/`](./docs/README.md) (Spanish)
+That screenshot is one of the exercises. The request arrives, but PC2 answers through a gateway that doesn't exist, and the check names the exact address nobody replied to.
 
-## Apps
+## What it does
 
-| Path | What |
-| --- | --- |
-| `apps/web` | Angular + Tailwind canvas, terminals, packet inspector, Eve drawer |
-| `apps/api` | NestJS lab engine, auth, lab CRUD, WebSockets, Eve tool API |
-| `apps/eve-agent` | Eve, an eve agent on this Mac's local model (Bionic) |
-| `packages/engine` | Discrete-event simulator (import this in tests) |
+- **48 built-in labs.** 22 are working reference networks. 26 are broken on purpose, with progressive hints and an official solution.
+- **A real forwarding engine.** MAC learning, VLANs and trunks, ARP and NDP, IPv4 and IPv6, static routes, OSPF area 0, DHCP with relay, ACLs, NAT and simplified Wi-Fi.
+- **Eight kinds of device**, each with its own terminal: Linux commands on hosts, a small Cisco-like set on switches and routers.
+- **Exact reasons.** Every check, trace and packet carries the same sentence from the engine, such as `No subinterface for VLAN 20 on R1 Gi0/0`.
+- **Eve, the instructor**, behind the **Agent** button. It explains a fault, applies the smallest fix or builds a lab from a sentence.
+- **Five interface languages**, on a computer or a phone.
 
-## Device palette
+It is not Packet Tracer. BGP, MPLS, VXLAN and 802.1X are out of scope and rejected with an error, and anything approximated is marked as simulated.
 
-Workstation (eth0+wlan0), Server, Switch (8×Gi), Router (4-port), Firewall (4-port), Access Point, thin WLC, Cloud/Internet stub.
+## How it works
 
-The palette has one Switch tile (unmanaged by default). Cycle unmanaged → managed L2 → multilayer from the top-left button on desktop, a long-press on mobile, or the details of a switch already on the canvas. It remains one backward-compatible `switch` kind:
-- **Unmanaged** — plug-and-play MAC learning and forwarding; no CLI, VLANs, IP, DHCP, or routing.
-- **Managed L2** — access/trunk VLANs, native VLAN, RSTP-lite, MAC table, and management SVI.
-- **Multilayer L3** — managed-L2 features plus `ip routing`, routed ports, SVI routing, static routes, DHCP pools/exclusions, and `ip helper-address`.
+```
+Browser (Angular 22)
+    │  commands, edits, checks            │  chat
+    ▼                                     ▼
+apps/api   NestJS, one engine   ◄────  apps/eve-agent   Eve and three subagents
+    │      per session          tools     │
+    ▼                                     ▼
+packages/engine                        Bionic (local model)
+discrete-event simulator
 
-## Local run
-
-```bash
-cp .env.example .env
-npm install
-npm test -w @netbench/engine
-npm test -w @netbench/api
-npm run dev             # API :3001 + UI :4200 + Eve :4010
+Postgres (optional): accounts and saved labs
 ```
 
-- UI: `http://localhost:4200`
-- API: `http://localhost:3001/api/health`
-- Eve: local `eve dev` on `:4010` uses the same local model as production: Bionic (LM Studio's app) on `:1235` with Qwen4 35B A3B (`qwen4-35b-a3b-gsq-rco`). No Ollama, no keys, no sign-in. Tools talk to Nest on `:3001`, not production.
+| Who decides | What |
+| --- | --- |
+| The engine | Whether a packet arrives, its path, and why it was dropped |
+| The API | Whether a change is allowed: each one from Eve needs a single-use token |
+| The model | How to explain a fault, and which tool to call next |
+| The person | Approving each change, when auto-approve is off |
 
-Guest mode works without an account; the lab is saved in this browser and restored on reload. Sign in to keep it on your account and other devices. Accounts are email and password.
+A few things worth a look:
 
-## Built-in labs
+- **The interface never guesses.** The web app has the topology and could work out who reaches whom. It doesn't: everything that says "works" or "fails" comes from the engine.
+- **The curriculum is a test.** Every run checks that the 22 models pass, that the 26 exercises fail, and that each solution fixes its exercise.
+- **Buttons write commands.** Adding an address from the inspector types `ip addr add` in that device's terminal, so the learner sees the command.
+- **A repeated change applies once.** Eve's calls carry an idempotency key, so a retry after a timeout gets the first answer back.
 
-The curriculum has **48 labs** in two groups:
-- **22 Models** are complete reference networks that pass Check as shipped.
-- **26 Exercises** are intentionally broken or incomplete, expose progressive hints, and carry an official solution patch that makes Check pass.
+Eve runs on a local model on one Mac, so it is slow, answers one conversation at a time and can be wrong. The [testing notes](docs/15-testing-e2e.md) (in Spanish) record how it has done so far, misses included.
 
-Switch-specific models cover unmanaged bridging, managed-L2 VLAN trunks and management SVIs, multilayer inter-VLAN routing, local DHCP, and remote DHCP relay. Paired exercises cover endpoint faults behind an unmanaged switch, trunk allow-lists, missing `ip routing`, a wrong DHCP pool network, and a missing helper address.
+## Run it
 
-Every lab has a **Check** with exact failure reasons, and **Troubleshoot** explains where and why a packet was dropped.
+You need Node 24. No account, key or database is required.
 
-## Command cheat sheet
+```bash
+npm ci
+npm run dev        # web on http://localhost:4200, API on :3001, Eve on :4010
+```
 
-Open **Command reference** in the UI, or `help` in a node terminal. Linux: `ip addr add|del`, `ip route add|del|replace`, `ping`/`ping6`, `traceroute`, `nmcli wifi connect`, `dhclient`, `ssh`, `dig`. Managed switches and routers use a small Cisco-like subset. Multilayer switches add `ip routing`, `no switchport`, static routes, DHCP pools/exclusions and DHCP relay. Unknown or profile-inappropriate commands fail honestly.
+Without a database, accounts and labs live in memory. The lab works without a model too; only Eve needs one. It expects [Bionic](https://lmstudio.ai), LM Studio's app, on `127.0.0.1:1235` serving `qwen4-35b-a3b-gsq-rco`. To use another address or model there, copy `.env.example` to `.env` and set `EVE_BIONIC_URL` and `EVE_MODEL`.
 
-## Simulator overview
+## Tests
 
-See [`docs/03-architecture.md`](./docs/03-architecture.md) and [`docs/17-engine.md`](./docs/17-engine.md). Forwarding is real (MAC, 802.1Q, ARP/NDP, static, OSPFv2 area 0, DHCP, SLAAC, ACL, NAT, simplified Wi-Fi BSS). Eve **reads the engine** via Nest tools; it does not invent a topology.
+```bash
+npm test                             # both suites below
+npm test -w @netbench/engine         # 64 tests: forwarding, CLI and every lab
+npm test -w @netbench/api            # 41 tests: routes, sessions, Eve's tools, WebSocket
+npm run build                        # type checks, then the production web build
+```
 
-Lab JSON schema: `packages/engine/schema/lab.schema.json`.
+The API is deployed only if both suites pass. The web app has no automated tests yet and is checked by hand in a browser.
 
-## Deploy
+## Stack
 
-**Split is required:** the forwarding engine is a long-running Node process (not a 10s serverless timeout).
+TypeScript · Angular 22 (zoneless, signals) · NestJS 11 · [eve](https://www.npmjs.com/package/eve) · Bionic · Postgres on Neon · Tailwind CSS 4 · Vitest
 
-All three apps are projects on the owner's own hosting platform, on a Mac mini, linked to this repository's `main`. Every push deploys them.
+## Documentation
 
-| Piece | Project | Served at | Deploys |
-| --- | --- | --- | --- |
-| Angular | `netbench`, static, on Cloudflare Pages | https://netbench.cristiancode.dev | every push to `main` |
-| Eve | `netbench-eve`, a Node process (`eve build` / `eve start`) | https://netbench-eve.cristiancode.dev | every push to `main` |
-| Nest API + engine | `netbench-api`, a Node process | https://netbench-api.cristiancode.dev | every push to `main`, after the engine and API tests pass |
-| Postgres | Neon project `netbench`; `sql/schema.sql` is applied by the API at start | — | — |
+There are 20 documents in [`docs/`](docs/README.md), in Spanish. Good places to start: [the overview](docs/01-overview.md), [the engine](docs/17-engine.md), [the labs](docs/19-curriculum.md), [the commands](docs/20-commands.md) and [the decisions behind it](docs/09-decisions.md). Deployment is in [the runbook](docs/08-deploy.md).
 
-The two processes are reached through Cloudflare and Tailscale Funnel. That path is HTTP only, so production has no WebSocket: the web app polls the session state every 1.5 s (`apps/web/src/app/api.ts`). Localhost keeps the socket. The API also runs on any always-on Node ≥ 24 host: `apps/api/Dockerfile` (repo root as context), env `PORT`, `JWT_SECRET`, `DATABASE_URL`.
-
-Eve's model runs on the same Mac: Qwen4 35B A3B on Bionic only (`apps/eve-agent/agent/lib/model.ts`; about 44 tokens/s; until 2026-12-09 a 9B, where a multi-step fix took about two and a half minutes). Ollama was removed on 2026-12-10. When Bionic is down, hung, full or failing, Eve answers "The local model is unavailable …" within seconds instead of waiting.
-
-Health:
-- API `GET https://netbench-api.cristiancode.dev/api/health` (`version` is the deployed commit; `eveTools: true`)
-- Eve `GET https://netbench-eve.cristiancode.dev/eve/v1/health` (`{"ok":true,"status":"ready"}`)
-- Angular `https://netbench.cristiancode.dev/`
-
-Full runbook: [`docs/08-deploy.md`](./docs/08-deploy.md).
+**Continuing this repo, as a person or a coding agent:** read [HANDOFF.md](HANDOFF.md) before changing code. It covers the architecture, the Basic, mobile and desktop interface modes, Eve, the deploy addresses, and what not to break.

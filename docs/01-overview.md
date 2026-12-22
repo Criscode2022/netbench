@@ -43,7 +43,7 @@ El motor es la única fuente de verdad. La web nunca decide si un paquete llega:
 | Web | Angular 22.1, signals y sin Zone.js, Tailwind CSS 4.3, TypeScript 6.0 |
 | Instructor | eve 0.47 con un modelo local: Qwen4 35B A3B en Bionic |
 | Datos | Postgres en Neon: usuarios y laboratorios guardados |
-| Pruebas | Vitest 3 y Supertest; evals de eve |
+| Pruebas | Vitest 3 y Supertest |
 | Despliegue | Una plataforma de hosting propia en un Mac: la web como sitio estático en Cloudflare Pages, la API y Eve como procesos detrás de Cloudflare |
 
 ## En cifras
@@ -55,8 +55,7 @@ El motor es la única fuente de verdad. La web nunca decide si un paquete llega:
 | Idiomas de la interfaz | 5: inglés, español, francés, alemán y portugués |
 | Herramientas de Eve | 10, con 3 subagentes y 7 habilidades |
 | Tests del motor | 64 |
-| Tests de la API | 37 |
-| Evals de Eve | 7 |
+| Tests de la API | 41 |
 | Código | unas 7.700 líneas en el motor, 1.200 en la API, 14.600 en la web |
 
 ## Por dónde seguir

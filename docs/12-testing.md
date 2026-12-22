@@ -4,13 +4,13 @@ title: Testing · visión
 
 # Testing · visión
 
-NetBench tiene **101 tests y 7 evals**. Los tests usan Vitest; los del motor no necesitan nada levantado, y los de la API levantan la aplicación Nest en un puerto aleatorio. Todos juntos tardan unos 3 segundos.
+NetBench tiene **105 tests**. Los tests usan Vitest; los del motor no necesitan nada levantado, y los de la API levantan la aplicación Nest en un puerto aleatorio.
 
 | Capa | Ficheros | Pruebas | Qué cubre |
 | --- | --- | --- | --- |
 | [Motor](./13-testing-unit.md) | 1 | 64 | Reenvío, CLI, perfiles de switch, VLAN, OSPF, DHCP, Wi-Fi, NAT, cables, los 48 laboratorios y el constructor |
-| [API](./14-testing-integration.md) | 2 | 37 | Rutas HTTP, sesiones, tokens de Eve, idempotencia, límite de llamadas, Postgres tras un reinicio, el WebSocket |
-| [Eve y navegador](./15-testing-e2e.md) | 7 evals | — | Lo que Eve responde y hace con un modelo de verdad; la web, a mano |
+| [API](./14-testing-integration.md) | 2 | 41 | Rutas HTTP, sesiones, tokens de Eve, idempotencia, límite de llamadas, Postgres tras un reinicio, el WebSocket |
+| [Eve y navegador](./15-testing-e2e.md) | — | — | Lo que Eve responde y hace con un modelo de verdad (última ejecución, 19-20 de noviembre de 2026: 1 de 7); la web, a mano |
 | [CI](./16-testing-ci.md) | — | — | Los tests como puerta de cada despliegue de la API |
 
 ## Comandos
@@ -18,10 +18,10 @@ NetBench tiene **101 tests y 7 evals**. Los tests usan Vitest; los del motor no 
 ```bash
 npm test                          # motor y API
 npm test -w @netbench/engine      # 64, sin nada levantado
-npm test -w @netbench/api         # 37, la aplicación Nest en memoria
+npm test -w @netbench/api         # 41, la aplicación Nest en memoria
 npm run build -w @netbench/engine # tsc --noEmit
 npm run build -w @netbench/api    # tsc --noEmit
-cd apps/eve-agent && npx eve eval --max-concurrency 1 # los 7 evals; Bionic y la API en :3001
+cd apps/eve-agent && npx eve eval --max-concurrency 1 # los evals de Eve; Bionic y la API en :3001
 ```
 
 ## Convenciones
@@ -35,4 +35,4 @@ cd apps/eve-agent && npx eve eval --max-concurrency 1 # los 7 evals; Bionic y la
 ## Qué no está cubierto
 
 - **La web no tiene tests automáticos.** Se comprueba con el build de producción, que verifica los tipos de las plantillas, y a mano en el navegador, a 390 × 844 y a 1280 × 800.
-- **Los evals no corren solos**: necesitan los modelos locales, tardan (unos minutos cada uno) y su resultado depende del modelo.
+- **Los evals no corren solos**: necesitan los modelos locales, tardan (unos minutos cada uno) y su resultado depende del modelo. La última ejecución, del 19 y 20 de noviembre de 2026 con los 9B locales, pasó 1 de 7; con el modelo actual no se han vuelto a correr.

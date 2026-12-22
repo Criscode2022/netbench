@@ -64,7 +64,7 @@ Angular con componentes standalone y plantillas en ficheros aparte. 16 ficheros 
 | `agent/subagents/` | `explainer`, `fixer`, `builder` |
 | `agent/skills/` | 7 habilidades en Markdown |
 | `agent/lib/` | Aprobaciones, guardas de entrada, el cliente de la API, el esquema de laboratorio |
-| `evals/` | 7 evals |
+| `evals/` | Conversaciones de prueba con un modelo de verdad ([última ejecución](./15-testing-e2e.md#con-modelos-locales)) |
 
 ## Scripts de la raíz
 
