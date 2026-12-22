@@ -11,7 +11,7 @@
  * It starts its own API (in memory, no database) and its own Eve on spare ports, one question at a time.
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,30 +81,38 @@ async function modelInfo(): Promise<RunReport['model']> {
 }
 
 /**
- * One tiny question before the run. An idle model gives its GPU memory back, and the first question from any app locks
+ * One short question before the run. An idle model gives its GPU memory back, and the first question from any app locks
  * about 18 GB again and pushes other apps to swap once. The run, and its swap limit, start from a model that is awake.
  */
-async function wakeModel(model: RunReport['model']): Promise<void> {
+async function wakeModel(model: RunReport['model'], signal: AbortSignal): Promise<void> {
   const r = await fetch(`${model.server}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ model: model.id, messages: [{ role: 'user', content: 'Say ok.' }], max_tokens: 8 }),
-    signal: AbortSignal.timeout(120_000),
+    body: JSON.stringify({ model: model.id, messages: [{ role: 'user', content: 'Explain in 200 words how a switch learns MAC addresses.' }], max_tokens: 400 }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(180_000)]),
   });
   if (!r.ok) throw new Error(`the model answered HTTP ${r.status} to a first question`);
-  await r.body?.cancel();
+  await r.text();
   let last = (await readMachine())?.swapMb ?? 0;
-  for (let i = 0; i < 12; i++) {
-    await sleep(5000);
+  let steady = 0;
+  for (let i = 0; i < 24 && steady < 2 && !signal.aborted; i++) {
+    await sleep(3000);
     const now = (await readMachine())?.swapMb ?? 0;
-    if (Math.abs(now - last) < 100) return;
+    steady = Math.abs(now - last) < 100 ? steady + 1 : 0;
     last = now;
   }
 }
 
+/** Builds Eve, unless this commit is built already. A resumed part then starts without the memory that a build takes. */
+function buildEve(): void {
+  const stamp = resolve(agentDir, '.output/built-from');
+  if (!uncommitted.length && existsSync(stamp) && readFileSync(stamp, 'utf8') === `${commit} ${eveVersion}`) return;
+  execFileSync('npx', ['eve', 'build'], { cwd: agentDir, stdio: ['ignore', 'ignore', 'inherit'] });
+  if (!uncommitted.length) writeFileSync(stamp, `${commit} ${eveVersion}`);
+}
+
 async function startEve(apiUrl: string): Promise<{ url: string; process: ChildProcess }> {
   const env = { ...process.env, NETBENCH_API_URL: apiUrl };
-  execFileSync('npx', ['eve', 'build'], { cwd: agentDir, env, stdio: ['ignore', 'ignore', 'inherit'] });
   const port = await freePort();
   // Its own process group, so stopping it also stops the server that the eve command starts.
   const child = spawn('npx', ['eve', 'start', '--host', HOST, '--port', String(port)], { cwd: agentDir, env, stdio: ['ignore', 'ignore', 'inherit'], detached: true });
@@ -173,8 +181,10 @@ const save = () => {
   writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
 };
 
-await wakeModel(report.model);
+buildEve();
 const watchdog = await watchMachine();
+await wakeModel(report.model, watchdog.signal);
+await watchdog.countSwapFromNow();
 part.machine.awake = await readMachine();
 const app = await createApp();
 app.useLogger(['error', 'warn']);

@@ -50,6 +50,8 @@ export function breach(now: MachineState, start: MachineState, low: number): str
 export interface Watchdog {
   signal: AbortSignal;
   worst: () => MachineState | null;
+  /** Counts swap growth from now on. For the end of the warm-up, when the model has taken its memory. */
+  countSwapFromNow: () => Promise<void>;
   stop: () => void;
 }
 
@@ -57,8 +59,9 @@ export interface Watchdog {
 export async function watchMachine(): Promise<Watchdog> {
   const abort = new AbortController();
   const start = await readMachine();
-  if (!start) return { signal: abort.signal, worst: () => null, stop: () => undefined };
+  if (!start) return { signal: abort.signal, worst: () => null, countSwapFromNow: async () => undefined, stop: () => undefined };
   const worst = { ...start };
+  let swapFrom: number | null = null;
   let low = 0;
   const timer = setInterval(async () => {
     let now: MachineState | null;
@@ -74,10 +77,14 @@ export async function watchMachine(): Promise<Watchdog> {
     worst.pressure = Math.max(worst.pressure, now.pressure);
     worst.swapMb = Math.max(worst.swapMb, now.swapMb);
     worst.freeDiskGb = Math.min(worst.freeDiskGb, now.freeDiskGb);
-    const why = breach(now, start, low);
+    // While the model wakes, macOS moves 2 to 4 GB of other apps to swap once. Every other limit applies already.
+    const why = breach(now, { ...start, swapMb: swapFrom ?? now.swapMb }, low);
     if (why) abort.abort(new Error(why));
   }, EVERY_MS);
   const already = breach(start, start, 0);
   if (already) abort.abort(new Error(already));
-  return { signal: abort.signal, worst: () => worst, stop: () => clearInterval(timer) };
+  const countSwapFromNow = async () => {
+    swapFrom = (await readMachine())?.swapMb ?? start.swapMb;
+  };
+  return { signal: abort.signal, worst: () => worst, countSwapFromNow, stop: () => clearInterval(timer) };
 }
