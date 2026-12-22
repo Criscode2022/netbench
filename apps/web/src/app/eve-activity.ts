@@ -1,4 +1,4 @@
-import type { MessageKey } from './i18n/i18n';
+import type { MessageKey } from './i18n/en';
 
 /** What Eve is doing right now, for the line beside the typing dots. */
 export interface EveActivity {
