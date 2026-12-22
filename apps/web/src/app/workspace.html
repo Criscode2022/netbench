@@ -1046,6 +1046,8 @@
                 <span class="ml-1 text-[10.5px]">{{ t('agent.retryN', { n: eve.retrying(), max: eve.maxRetries }) }}@if (retryInSec()) { {{ t('agent.retryIn', { sec: retryInSec() }) }} }</span>
               } @else if (eve.reconnecting()) {
                 <span class="ml-1 text-[10.5px]">{{ t('agent.reconnecting', { n: eve.reconnecting() }) }}</span>
+              } @else {
+                <span class="ml-1 text-[10.5px]" role="status">{{ eveDoing() }}</span>
               }
             </div>
           }

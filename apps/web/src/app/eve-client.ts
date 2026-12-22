@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { nextActivity, type EveActivity } from './eve-activity';
 
 const LOCAL =
   typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
@@ -90,6 +91,8 @@ export class EveClient {
   pendingCount = signal(0);
   busy = signal(false);
   stopping = signal(false);
+  /** What Eve is doing while `busy()`, from the events of its stream. */
+  activity = signal<EveActivity | null>(null);
   error = signal<string | null>(null);
   /** Approve Eve's tool calls without a click (the host still mints a confirmToken per call). Default on. */
   autoApprove = signal(typeof localStorage === 'undefined' || localStorage.getItem(AUTO_KEY) !== '0');
@@ -219,6 +222,7 @@ export class EveClient {
       this.retryTimer = null;
     }
     this.busy.set(true);
+    this.activity.set({ key: 'agent.doing.sent' });
     this.error.set(null);
     this.stepFailure = null;
     this.sawTextThisTurn = false;
@@ -567,6 +571,7 @@ export class EveClient {
     if (!this.remember(ev.meta?.id)) return;
     const t = ev.type;
     const data = ev.data ?? {};
+    this.activity.update((current) => nextActivity(current, t, data));
     if (t === 'turn.started') {
       this.stepFailure = null;
       this.sawTextThisTurn = false;

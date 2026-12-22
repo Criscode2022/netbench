@@ -3295,6 +3295,16 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Seconds until the next automatic retry (0 when none is scheduled). */
+  /** What Eve is doing, with the device's name in place of the id its tools may use. */
+  protected eveDoing() {
+    const doing = this.eve.activity();
+    if (!doing) return '';
+    const { key, device } = doing;
+    if (!device) return this.t(key);
+    const known = this.api.state()?.devices.find((d) => d.id === device);
+    return this.t(key, { device: known?.name ?? device });
+  }
+
   protected retryInSec() {
     const at = this.eve.retryAt();
     return at ? Math.max(0, Math.ceil((at - Date.now()) / 1000)) : 0;
