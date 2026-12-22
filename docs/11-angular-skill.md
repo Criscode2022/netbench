@@ -4,7 +4,7 @@ title: Angular
 
 # Angular
 
-La web está en **Angular 22.1 y TypeScript 6.0**, sin Zone.js, con **Tailwind CSS 4.3** y sin librería de componentes. Todo el estado va en signals: 68 `signal` y 41 `computed` en los 16 ficheros de TypeScript.
+La web está en **Angular 22.3 y TypeScript 6.0**, sin Zone.js, con **Tailwind CSS 4.3** y sin librería de componentes. Todo el estado va en signals: 68 `signal` y 41 `computed` en los 16 ficheros de TypeScript.
 
 ## Qué usa de Angular
 
