@@ -11,7 +11,7 @@ NetBench tiene **105 tests**. Los tests usan Vitest; los del motor no necesitan 
 | [Motor](./13-testing-unit.md) | 1 | 64 | Reenvío, CLI, perfiles de switch, VLAN, OSPF, DHCP, Wi-Fi, NAT, cables, los 48 laboratorios y el constructor |
 | [API](./14-testing-integration.md) | 2 | 41 | Rutas HTTP, sesiones, tokens de Eve, idempotencia, límite de llamadas, Postgres tras un reinicio, el WebSocket |
 | [Eve y navegador](./15-testing-e2e.md) | — | — | Lo que Eve responde y hace con un modelo de verdad (última ejecución, 19-20 de noviembre de 2026: 1 de 7); la web, a mano |
-| [CI](./16-testing-ci.md) | — | — | Los tests como puerta de cada despliegue de la API |
+| [CI](./16-testing-ci.md) | — | — | GitHub Actions en cada push, y los tests como puerta de cada despliegue de la API |
 
 ## Comandos
 

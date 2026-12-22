@@ -4,7 +4,23 @@ title: Testing · CI
 
 # Testing · CI
 
-NetBench no tiene un workflow de GitHub Actions para los tests. Lo que hace de CI es el despliegue de la API.
+Hay dos sitios que prueban cada push: GitHub Actions, en cualquier rama, y el despliegue de la API, en `main`.
+
+## GitHub Actions
+
+`.github/workflows/ci.yml` corre con Node 24 y sin secretos: con `DATABASE_URL` vacío la API usa la memoria, y los tests de Postgres usan `MemoryPool`.
+
+```bash
+npm ci
+npm run build -w @netbench/engine      # tsc --noEmit
+npm run build -w @netbench/api         # tsc --noEmit
+npm test -w @netbench/engine
+npm test -w @netbench/api
+npm run build -w @netbench/web         # con las plantillas en modo estricto
+npm run build -w @netbench/eve-agent   # eve build
+```
+
+Un rojo aquí avisa, pero no para el despliegue de la web ni el de Eve: la plataforma construye cada push a `main` sin mirar GitHub Actions.
 
 ## Los tests como puerta del despliegue
 
@@ -24,10 +40,5 @@ Si algo falla, ese commit queda como fallido y la API anterior sigue sirviendo. 
 
 ## Lo que no cubre
 
-- **La web y Eve no pasan por esa puerta.** Son otros dos proyectos de la misma plataforma, y su build no corre los tests. Un commit que solo toca `apps/web` llega a producción aunque el motor esté roto, porque el build de Angular no importa el motor.
+- **La web y Eve no pasan por esa puerta.** Son otros dos proyectos de la misma plataforma, y su build no corre los tests. Un commit que solo toca `apps/web` llega a producción aunque el motor esté roto, porque el build de Angular no importa el motor; GitHub Actions lo marca en rojo.
 - **Los evals** no corren solos (ver [Testing · Eve y navegador](./15-testing-e2e.md)).
-- **El chequeo de tipos** (`npm run build -w @netbench/engine` y `-w @netbench/api`) pasa limpio, pero no está en el build de la plataforma.
-
-## Si se añade un workflow
-
-Bastaría un trabajo con Node 24 que haga `npm ci`, `npm test`, los dos `tsc --noEmit` y `npm run build -w @netbench/web`. No necesita secretos: sin `DATABASE_URL` la API usa la memoria, y los tests de Postgres usan `MemoryPool`.

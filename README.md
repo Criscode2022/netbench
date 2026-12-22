@@ -1,5 +1,7 @@
 # NetBench
 
+[![CI](https://github.com/Criscode2022/netbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Criscode2022/netbench/actions/workflows/ci.yml)
+
 A network lab that runs in the browser, for people starting out as network or systems administrators. You cable devices, configure them from a terminal and send traffic. When a packet is dropped, NetBench says where and why. An AI instructor reads the same simulator and explains or fixes the fault.
 
 **[Live demo](https://netbench.cristiancode.dev)** (no account needed) · **[Case study](https://cristiancode.dev/featured/netbench)** · **[Documentation](https://cristiancode.dev/featured/netbench/docs)**
@@ -70,7 +72,7 @@ npm test -w @netbench/api            # 41 tests: routes, sessions, Eve's tools, 
 npm run build                        # type checks, then the production web build
 ```
 
-The API is deployed only if both suites pass. The web app has no automated tests yet and is checked by hand in a browser.
+GitHub Actions runs the type checks, both suites and the builds on every push, and the API is deployed only if both suites pass. The web app has no automated tests yet and is checked by hand in a browser.
 
 ## Stack
 
