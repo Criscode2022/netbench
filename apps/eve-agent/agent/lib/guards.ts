@@ -80,9 +80,14 @@ export function guardPatch<T extends PatchLike>(patch: T): T {
   return { ...patch, configs: patch.configs.map((c) => ({ ...c, commands: guardCommands(c.commands) })) };
 }
 
+/** Reason a list of commands is destructive (used by the `dangerous` approval mode). */
+export function commandsDanger(commands: readonly string[]): string | undefined {
+  return commands.some((c) => /^(shut(down)?|ip link set (dev )?\S+ down)$/i.test(c.trim())) ? 'shuts an interface down' : undefined;
+}
+
 /** Reason a patch is destructive (used by the `dangerous` approval mode). */
 export function patchDanger(patch: PatchLike): string | undefined {
   if (patch.removeDeviceIds?.length) return `removes ${patch.removeDeviceIds.length} device(s)`;
   if ((patch.removeLinks?.length ?? 0) > 2) return `removes ${patch.removeLinks!.length} cables`;
-  return undefined;
+  return commandsDanger((patch.configs ?? []).flatMap((c) => c.commands));
 }

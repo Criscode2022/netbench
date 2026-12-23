@@ -7,7 +7,8 @@
     "dev": "node ./dev.mjs",
     "dev:plain": "eve dev --host 127.0.0.1 --port 4010 --no-ui",
     "build": "eve build",
-    "start": "eve start --host ${HOST:-127.0.0.1} --port ${PORT:-4010}"
+    "start": "eve start --host ${HOST:-127.0.0.1} --port ${PORT:-4010}",
+    "test": "vitest run test"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.84",

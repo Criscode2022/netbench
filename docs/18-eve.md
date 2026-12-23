@@ -43,7 +43,7 @@ Las 7 habilidades (`agent/skills/`) son notas en Markdown que Eve carga según e
 
 1. Antes de cada cambio, la herramienta pide a la API un `confirmToken` para ese propósito (`POST /api/eve/tools/confirm`). Nunca acepta uno que diga el modelo.
 2. Manda el cambio con el token y una `idempotencyKey` nueva. Si la llamada se corta y se repite, la API devuelve la primera respuesta en vez de aplicar dos veces.
-3. La aprobación humana es configurable con `EVE_APPROVAL`: `auto` (por defecto), `dangerous` (pide permiso para reemplazar el laboratorio, borrar equipos o apagar puertos), `once` o `always`. En la web, el interruptor **Auto-approve** del cajón hace lo mismo.
+3. La aprobación humana es configurable con `EVE_APPROVAL`: `dangerous` (por defecto; pide permiso para reemplazar el laboratorio, borrar equipos, quitar más de dos cables o apagar un puerto), `auto` (nunca), `once` o `always`. En la web, el interruptor **Auto-approve** del cajón está encendido de entrada y responde que sí por el usuario; al apagarlo, la pregunta llega a la persona. Hasta el 24 de diciembre de 2026 el valor por defecto era `auto` y apagar el interruptor no servía de nada: Eve no preguntaba.
 4. Antes de llamar a la API, `guards.ts` descarta entradas que no tienen sentido: una `labId` de ejemplo, comandos vacíos o fuera de alcance, parches vacíos, cables mal escritos. Un error del modelo no cuesta un viaje a la red.
 
 ## Los modelos

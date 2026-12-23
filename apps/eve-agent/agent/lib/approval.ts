@@ -5,21 +5,22 @@ import type { ApprovalPolicy } from 'eve/tools/approval';
  * Approval policy for mutating tools (apply_lab_patch, apply_device_config, build_lab).
  *
  * EVE_APPROVAL selects the mode (EVE_REQUIRE_APPROVAL=1 still means `always`):
- *   auto      (default) never pause — the user asked for everything except questions to run unattended. Every change
- *             is still authorised server-side by a one-time confirmToken minted by the Eve host.
- *   dangerous pause only for calls the tool flags as destructive (replacing the lab, removing devices, `erase`…).
+ *   dangerous (default) pause only for calls the tool flags as destructive (replacing the lab, removing devices,
+ *             shutting an interface down).
+ *   auto      never pause. Every change is still authorised server-side by a one-time confirmToken minted by the Eve
+ *             host, but the drawer's Auto-approve switch then has nothing to ask about when it is off.
  *   once      pause the first time each tool is used in a session.
  *   always    pause on every call.
  *
- * The Angular drawer auto-answers approval requests unless the user switches that off, so `dangerous`/`once`/`always`
- * only add a click when the user wants one.
+ * The Angular drawer answers approval requests by itself until the user switches Auto-approve off, so every mode but
+ * `auto` adds a click only when the user wants one.
  */
 export type ApprovalMode = 'auto' | 'dangerous' | 'once' | 'always';
 
 export function approvalMode(): ApprovalMode {
   if (process.env.EVE_REQUIRE_APPROVAL === '1') return 'always';
-  const m = (process.env.EVE_APPROVAL ?? 'auto').trim().toLowerCase();
-  return m === 'dangerous' || m === 'once' || m === 'always' ? m : 'auto';
+  const m = (process.env.EVE_APPROVAL ?? 'dangerous').trim().toLowerCase();
+  return m === 'auto' || m === 'once' || m === 'always' ? m : 'dangerous';
 }
 
 export interface MutationApprovalOptions<TInput> {
