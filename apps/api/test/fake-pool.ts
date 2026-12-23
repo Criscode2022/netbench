@@ -41,24 +41,29 @@ export class MemoryPool implements Queryable {
       const parsed = typeof json === 'string' ? JSON.parse(json) : json;
       const row: LabRow = { id, user_id, name, json: parsed, updated_at: new Date() };
       const i = this.labs.findIndex((l) => l.id === id);
+      if (i >= 0 && s.includes('where labs.user_id = excluded.user_id') && this.labs[i].user_id !== user_id) return { rows: [], rowCount: 0 };
       if (i >= 0) this.labs[i] = row;
       else this.labs.push(row);
-      return { rows: [], rowCount: 1 };
+      return { rows: [{ id }], rowCount: 1 };
     }
-    if (s.includes('from labs') && s.includes('where user_id')) {
-      const rows = this.labs
-        .filter((l) => l.user_id === params[0])
-        .sort((a, b) => b.updated_at.getTime() - a.updated_at.getTime()) as unknown as Record<string, unknown>[];
-      return { rows, rowCount: rows.length };
-    }
-    if (s.includes('from labs') && s.includes('where id')) {
-      const rows = this.labs.filter((l) => l.id === params[0]) as unknown as Record<string, unknown>[];
-      return { rows, rowCount: rows.length };
+    if (s.startsWith('update labs')) {
+      const [user_id, id, name, json] = params as [string, string, string, string];
+      const rows = this.labs.filter((l) => l.user_id === user_id && l.id === id);
+      for (const l of rows) Object.assign(l, { name, json: JSON.parse(json), updated_at: new Date() });
+      return { rows: rows.map((l) => ({ id: l.id })), rowCount: rows.length };
     }
     if (s.startsWith('delete from labs')) {
-      const before = this.labs.length;
-      this.labs = this.labs.filter((l) => !(l.id === params[0] && l.user_id === params[1]));
-      return { rows: [], rowCount: before - this.labs.length };
+      const [user_id, ...ids] = params as string[];
+      const gone = this.labs.filter((l) => l.user_id === user_id && ids.includes(l.id));
+      this.labs = this.labs.filter((l) => !gone.includes(l));
+      return { rows: gone.map((l) => ({ id: l.id })), rowCount: gone.length };
+    }
+    if (s.includes('from labs') && s.includes('where user_id')) {
+      const [user_id, ...ids] = params as string[];
+      const rows = this.labs
+        .filter((l) => l.user_id === user_id && (!ids.length || ids.includes(l.id)))
+        .sort((a, b) => b.updated_at.getTime() - a.updated_at.getTime()) as unknown as Record<string, unknown>[];
+      return { rows, rowCount: rows.length };
     }
     if (s.includes('create table') || s.includes('create index')) {
       return { rows: [], rowCount: 0 };

@@ -68,7 +68,7 @@ Without a database, accounts and labs live in memory. The lab works without a mo
 ```bash
 npm test                             # both suites below
 npm test -w @netbench/engine         # 64 tests: forwarding, CLI and every lab
-npm test -w @netbench/api            # 41 tests: routes, sessions, Eve's tools, WebSocket
+npm test -w @netbench/api            # 65 tests: routes, accounts, sessions, Eve's tools, WebSocket
 npm run build                        # type checks, then the production web build
 ```
 

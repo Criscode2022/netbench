@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getPool, setPool } from '../src/db.ts';
-import { findUser, getLab, listLabs, login, register, resetMemory, saveLab } from '../src/store.ts';
+import { deleteLab, findUser, getLab, listLabs, login, register, resetMemory, saveLab } from '../src/store.ts';
 import { MemoryPool } from './fake-pool.ts';
 
 describe('store reads from the pool after a memory flush', () => {
@@ -43,7 +43,7 @@ describe('store reads from the pool after a memory flush', () => {
     const listed = await listLabs(u.id);
     expect(listed).toHaveLength(1);
     expect(listed[0].name).toBe('Saved office');
-    const got = await getLab(saved.id);
+    const got = await getLab(u.id, saved.id);
     expect(got?.json.id).toBe('lab-from-disk');
   });
 
@@ -57,6 +57,25 @@ describe('store reads from the pool after a memory flush', () => {
       links: [],
       checks: [],
     });
-    expect(mem.labs.some((l) => l.id === 'awaited-lab')).toBe(true);
+    expect(mem.labs.some((l) => l.id === `${u.id}:awaited-lab`)).toBe(true);
+  });
+
+  it('a row saved under the bare lab id stays with its owner and is updated in place', async () => {
+    const owner = await register('dora@netbench.test', 'secret-pass');
+    const other = await register('eli@netbench.test', 'secret-pass');
+    const lab = { schemaVersion: 1 as const, id: 'nb-old', name: 'Old', devices: [], links: [], checks: [] };
+    mem.labs.push({ id: 'nb-old', user_id: owner.id, name: 'Old', json: lab, updated_at: new Date() });
+
+    expect(await getLab(other.id, 'nb-old')).toBeUndefined();
+    await saveLab(other.id, { ...lab, name: 'Eli' });
+    await saveLab(owner.id, { ...lab, name: 'New' });
+    resetMemory();
+    expect((await getLab(owner.id, 'nb-old'))?.name).toBe('New');
+    expect((await listLabs(owner.id)).map((l) => l.id)).toEqual(['nb-old']);
+    expect(mem.labs).toHaveLength(2);
+
+    expect(await deleteLab(other.id, 'nb-old')).toBe(true);
+    expect(await deleteLab(owner.id, 'nb-old')).toBe(true);
+    expect(mem.labs).toHaveLength(0);
   });
 });

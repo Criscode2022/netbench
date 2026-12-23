@@ -4,12 +4,14 @@ title: Testing · API
 
 # Testing · API
 
-`apps/api/test/`: **41 tests**, con Vitest y Supertest contra la aplicación Nest de verdad, creada con la misma `createApp()` que producción.
+`apps/api/test/`: **65 tests**, con Vitest y Supertest contra la aplicación Nest de verdad, creada con la misma `createApp()` que producción.
 
 | Fichero | Tests | Qué cubre |
 | --- | --- | --- |
 | `api.test.ts` | 38 | Las rutas HTTP, las herramientas de Eve y el WebSocket |
-| `store.test.ts` | 3 | Que usuarios y laboratorios se leen de Postgres y no de la memoria |
+| `saved-labs.test.ts` | 12 | Dos cuentas con el mismo laboratorio: ninguna lee, pisa ni borra la copia de la otra, y un invitado recibe la del temario. Seis casos, con y sin base de datos |
+| `auth-limit.test.ts` | 11 | El límite de intentos, la dirección que cuenta frente a cabeceras falsas y la longitud mínima de la contraseña |
+| `store.test.ts` | 4 | Que usuarios y laboratorios se leen de Postgres y no de la memoria, y que las filas antiguas siguen siendo de su dueño |
 | `fake-pool.ts` | — | `MemoryPool`: responde a las consultas de `store.ts` como lo haría Postgres |
 
 ## `api.test.ts`

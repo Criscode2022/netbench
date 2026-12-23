@@ -454,7 +454,7 @@ export const EN = {
 
   'auth.create': 'Create account',
   'auth.loginHint': 'Your labs will sync to this account and follow you across devices.',
-  'auth.registerHint': 'Labs saved in this browser are copied to the new account.',
+  'auth.registerHint': 'Labs saved in this browser are copied to the new account. The password needs at least 8 characters.',
   'auth.email': 'email',
   'auth.password': 'password',
   'auth.wait': 'Please wait…',

@@ -35,7 +35,7 @@ Ver [Cuentas e invitados](./06-auth.md).
 | `GET /labs/builtin/:id` | Un laboratorio del temario, sin la solución |
 | `GET /labs/builtin/:id/solution` | Pistas y parche oficial de un ejercicio (un modelo responde 404) |
 | `GET /labs/builtin/:id/exercises` | Los ejercicios de un modelo |
-| `GET /labs`, `POST /labs`, `GET /labs/:id`, `PUT /labs/:id`, `DELETE /labs/:id` | Los laboratorios guardados de la cuenta; un invitado recibe 401 |
+| `GET /labs`, `POST /labs`, `GET /labs/:id`, `PUT /labs/:id`, `DELETE /labs/:id` | Los laboratorios guardados de la cuenta; un invitado recibe 401. `GET /labs/:id` es la excepción: da la copia propia o, si no la hay (también a un invitado), la del temario; el laboratorio de otra cuenta es 404 |
 
 ## Sesiones
 
@@ -82,6 +82,7 @@ Las tres que cambian algo aceptan `idempotencyKey` (en el cuerpo o en la cabecer
 
 ## Límites
 
+- `POST /auth/login`: 10 contraseñas incorrectas por dirección en 15 minutos. `POST /auth/register`: 30 por dirección y hora. Al pasarse, 429 con `Retry-After`. Ver [Cuentas](./06-auth.md#límite-de-intentos).
 - 120 comandos o llamadas de herramienta por minuto y sesión (`NB_RATE_LIMIT`). Al pasarse: 429 con `Retry-After` y `retryAfter` en el cuerpo. Leer el estado y `confirm` no cuentan.
 - Un laboratorio de Eve tiene como mucho 40 equipos y 80 cables.
 - BGP, MPLS, VXLAN y 802.1X en una frase del constructor son 400.

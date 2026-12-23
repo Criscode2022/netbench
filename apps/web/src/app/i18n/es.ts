@@ -515,7 +515,7 @@ export const ES: Record<MessageKey, string> = {
 
   'auth.create': 'Crear cuenta',
   'auth.loginHint': 'Tus labs se sincronizarán con esta cuenta y te seguirán entre dispositivos.',
-  'auth.registerHint': 'Los labs guardados en este navegador se copian a la cuenta nueva.',
+  'auth.registerHint': 'Los labs guardados en este navegador se copian a la cuenta nueva. La contraseña necesita al menos 8 caracteres.',
   'auth.email': 'email',
   'auth.password': 'contraseña',
   'auth.wait': 'Espera…',

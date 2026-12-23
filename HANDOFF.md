@@ -2,7 +2,7 @@
 
 Read this file before changing code. It is the continuation brief for another coding agent: product rules, architecture, how to run and deploy, UI modes, Eve, tests, recent work, and what not to break.
 
-Last updated: 2026-12-10 (Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
+Last updated: 2026-12-23 (saved labs keyed per account, sign-in limits; before that, on 2026-12-10: Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
 
 ---
 
@@ -205,6 +205,8 @@ DI: Nest ESM — inject with `@Inject(Class)` where needed. Do not assume string
 
 - Without `DATABASE_URL`: in-memory maps (tests / guest).
 - With Neon: **SELECT users/labs on login/list/get** (not only cache), **await writes**. Schema: `sql/schema.sql`.
+- **`labs.id` is `<user_id>:<lab id>`** (`labKey()`), so each account has its own copy of a builtin lab. Rows from before 2026-12-23 have the bare lab id; they belong to their `user_id` and are updated in place, so there was no migration. Every query filters by `user_id`; the API always returns the bare id. `GET /api/labs/:id` gives the caller's copy, else the builtin, else 404. `POST /api/sessions` with a builtin `labId` always opens the builtin (Reset lab depends on it).
+- **Sign-in limits** (`auth-limit.ts`, in memory): 10 wrong passwords per address in 15 min, 30 registrations per address per hour → 429 with `Retry-After`. New passwords need 8 characters; `login` has no length rule because older accounts may have shorter ones. The address is Funnel's `X-Forwarded-For`, or `CF-Connecting-IP` only when that peer is Cloudflare **and** `CF-Worker` is ours: Funnel is public and any Cloudflare worker can set `CF-Connecting-IP`. The runtime log says once per process which way sign-ins arrive (no addresses); if it says "not from our worker", fix `OWN_WORKERS`, or all visitors share a limit.
 - Guests: JWT + banner; lab JSON autosaves to `localStorage.nb_guest_lab` and is restored on reload. Sign in to copy that lab onto the account.
 
 ### WebSocket (`create-app.ts`)
@@ -216,7 +218,7 @@ Docker image: `apps/api/Dockerfile` (monorepo context) builds the API only. Eve 
 Env: `PORT`, `HOST` (listen address; default `0.0.0.0`, the hosting platform sets `127.0.0.1`), `JWT_SECRET`, `DATABASE_URL`.
 
 Run: `npm run start -w @netbench/api` → `http://127.0.0.1:3001/api/health`  
-Tests: `npm test -w @netbench/api` (41 tests).
+Tests: `npm test -w @netbench/api` (65 tests).
 
 ---
 
@@ -386,7 +388,7 @@ If API is down, the UI still loads but labs/CLI fail (`ECONNREFUSED 3001`). macO
 
 ```bash
 npm test -w @netbench/engine   # 64
-npm test -w @netbench/api      # 41
+npm test -w @netbench/api      # 65
 ```
 
 `npm run build -w @netbench/engine` and `-w @netbench/api` (`tsc --noEmit`) both pass clean (checked 2026-11-18).
@@ -515,7 +517,7 @@ These are ideas, not commitments:
 
 - Recable/no-shut existing Gi0/3 on old sessions without asking the user to delete the cable.
 - Persist Basic/Advanced/Focus per user account, not only localStorage.
-- Dedicated `POST /sessions/:id/state` (or `/labs` on builtin id) that does not let a signed-in autosave overwrite a row keyed by a builtin lab id.
+- `SimService.resolve()` also matches an engine lab id, so `/api/eve/tools/*` called with a builtin id finds the newest session of any visitor and returns its session id. Decide whether Eve still needs that; the UI sends the session UUID and `labKey`.
 - Make the web and Eve deploys wait for GitHub Actions (`.github/workflows/ci.yml` tests every push); today only the API deploy runs the tests itself.
 - Bump root `package.json` `engines.node` to `>=24` (eve's real requirement).
 - Desktop Basic is unused; only phones. Desktop uses Simple vs Advanced.

@@ -12,7 +12,7 @@ export interface User {
 
 export interface SavedLab {
   id: string;
-  userId: string | null;
+  userId: string;
   name: string;
   json: LabJson;
   updatedAt: string;
@@ -22,6 +22,14 @@ const users = new Map<string, User>();
 const usersByEmail = new Map<string, User>();
 const labs = new Map<string, SavedLab>();
 
+/**
+ * Primary key of an account's copy of a lab. Two accounts can both save `lab-1-first-ipv4-ping`, so the account is part
+ * of the key. Rows written before 2026-12-23 have the bare lab id; `user_id` decides who owns them.
+ */
+function labKey(userId: string, id: string): string {
+  return `${userId}:${id}`;
+}
+
 function cacheUser(user: User): User {
   users.set(user.id, user);
   usersByEmail.set(user.email, user);
@@ -29,7 +37,7 @@ function cacheUser(user: User): User {
 }
 
 function cacheLab(row: SavedLab): SavedLab {
-  labs.set(row.id, row);
+  labs.set(labKey(row.userId, row.id), row);
   return row;
 }
 
@@ -45,9 +53,12 @@ function userFromRow(row: Record<string, unknown>): User {
 function labFromRow(row: Record<string, unknown>): SavedLab {
   const raw = row.json;
   const json = (typeof raw === 'string' ? JSON.parse(raw) : raw) as LabJson;
+  const userId = String(row.user_id);
+  const key = String(row.id);
+  const prefix = labKey(userId, '');
   return cacheLab({
-    id: String(row.id),
-    userId: (row.user_id as string | null) ?? null,
+    id: key.startsWith(prefix) ? key.slice(prefix.length) : key,
+    userId,
     name: String(row.name),
     json,
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at ?? new Date().toISOString()),
@@ -122,7 +133,7 @@ export function guestUser(): User {
   return user;
 }
 
-export async function saveLab(userId: string | null, json: LabJson): Promise<SavedLab> {
+export async function saveLab(userId: string, json: LabJson): Promise<SavedLab> {
   const id = json.id || randomUUID();
   const row: SavedLab = {
     id,
@@ -131,16 +142,24 @@ export async function saveLab(userId: string | null, json: LabJson): Promise<Sav
     json: { ...json, id },
     updatedAt: new Date().toISOString(),
   };
-  cacheLab(row);
   const pool = getPool();
   if (pool) {
-    await pool.query(
-      `INSERT INTO labs (id, user_id, name, json, updated_at) VALUES ($1,$2,$3,$4,now())
-       ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, json=EXCLUDED.json, user_id=EXCLUDED.user_id, updated_at=now()`,
-      [row.id, userId, row.name, JSON.stringify(row.json)],
+    const data = JSON.stringify(row.json);
+    const old = await pool.query(
+      'UPDATE labs SET name = $3, json = $4, updated_at = now() WHERE user_id = $1 AND id = $2 RETURNING id',
+      [userId, id, row.name, data],
     );
+    if (!old.rows.length) {
+      const saved = await pool.query(
+        `INSERT INTO labs (id, user_id, name, json, updated_at) VALUES ($1,$2,$3,$4,now())
+         ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, json=EXCLUDED.json, updated_at=now()
+         WHERE labs.user_id = EXCLUDED.user_id RETURNING id`,
+        [labKey(userId, id), userId, row.name, data],
+      );
+      if (!saved.rows.length) throw new Error('lab not saved: the row belongs to another account');
+    }
   }
-  return row;
+  return cacheLab(row);
 }
 
 export async function listLabs(userId: string): Promise<SavedLab[]> {
@@ -155,23 +174,25 @@ export async function listLabs(userId: string): Promise<SavedLab[]> {
   return [...labs.values()].filter((l) => l.userId === userId);
 }
 
-export async function getLab(id: string): Promise<SavedLab | undefined> {
-  const hit = labs.get(id);
+/** The account's own copy; another account's lab is the same as no lab. */
+export async function getLab(userId: string, id: string): Promise<SavedLab | undefined> {
+  const hit = labs.get(labKey(userId, id));
   if (hit) return hit;
   const pool = getPool();
   if (!pool) return undefined;
-  const r = await pool.query('SELECT id, user_id, name, json, updated_at FROM labs WHERE id = $1', [id]);
+  const r = await pool.query(
+    'SELECT id, user_id, name, json, updated_at FROM labs WHERE user_id = $1 AND id IN ($2, $3) ORDER BY updated_at DESC LIMIT 1',
+    [userId, id, labKey(userId, id)],
+  );
   const row = r.rows[0];
   return row ? labFromRow(row) : undefined;
 }
 
-export async function deleteLab(id: string, userId: string): Promise<boolean> {
-  const l = await getLab(id);
-  if (!l || l.userId !== userId) return false;
-  labs.delete(id);
+export async function deleteLab(userId: string, id: string): Promise<boolean> {
+  const key = labKey(userId, id);
+  const cached = labs.delete(key);
   const pool = getPool();
-  if (pool) {
-    await pool.query('DELETE FROM labs WHERE id = $1 AND user_id = $2', [id, userId]);
-  }
-  return true;
+  if (!pool) return cached;
+  const r = await pool.query('DELETE FROM labs WHERE user_id = $1 AND id IN ($2, $3) RETURNING id', [userId, id, key]);
+  return r.rows.length > 0;
 }

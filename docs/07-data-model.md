@@ -27,6 +27,8 @@ labs  (id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
 
 `store.ts` tiene un mapa en memoria delante de cada tabla, pero no se fía de él: al iniciar sesión, al listar y al abrir un laboratorio hace `SELECT`, y espera a que cada escritura termine. Así, tras un reinicio, una cuenta y sus laboratorios siguen ahí. Hay un test que vacía la memoria y comprueba que todo se lee de la base de datos.
 
+`labs.id` es `<user_id>:<id del laboratorio>`, así que dos cuentas pueden guardar cada una su copia del mismo laboratorio del temario. Las filas anteriores al 23 de diciembre de 2026 tienen el id sin prefijo; siguen siendo de su `user_id` y se actualizan en su sitio. Toda consulta filtra por `user_id`, y la API devuelve siempre el id sin prefijo.
+
 Neon conserva además una tabla `magic_tokens` del inicio de sesión que se quitó. No se usa; ver [Cuentas e invitados](./06-auth.md#lo-que-se-quitó).
 
 ## Un laboratorio

@@ -528,7 +528,7 @@ export const FR: Record<MessageKey, string> = {
   'auth.loginHint':
     'Vos laboratoires seront synchronisés sur ce compte et vous suivront d’un appareil à l’autre.',
   'auth.registerHint':
-    'Les laboratoires enregistrés dans ce navigateur sont copiés vers le nouveau compte.',
+    'Les laboratoires enregistrés dans ce navigateur sont copiés vers le nouveau compte. Le mot de passe doit contenir au moins 8 caractères.',
   'auth.email': 'e-mail',
   'auth.password': 'mot de passe',
   'auth.wait': 'Veuillez patienter…',

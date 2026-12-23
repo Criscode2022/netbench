@@ -10,7 +10,7 @@ Quien abre la web no tiene que registrarse. La web pide `POST /api/auth/guest` y
 
 ## Con cuenta
 
-- **Registro y entrada** con correo y contraseña. La contraseña se guarda con bcrypt (coste 10); el correo, en minúsculas y único.
+- **Registro y entrada** con correo y contraseña. La contraseña se guarda con bcrypt (coste 10); el correo, en minúsculas y único. Una cuenta nueva necesita al menos 8 caracteres; las anteriores siguen entrando con la que tengan.
 - **Token**: un JWT firmado con `JWT_SECRET`, válido 7 días, con `sub`, `email` y `guest`. La web lo guarda en `localStorage.nb_token` y lo descarta al arrancar si caducó.
 - Al entrar, el laboratorio de invitado pasa a la cuenta con «Save a copy». «My labs» lista los guardados.
 
@@ -22,8 +22,15 @@ Quien abre la web no tiene que registrarse. La web pide `POST /api/auth/guest` y
 | Sesiones y herramientas de Eve | ✔ | ✔ | ✔ |
 | `GET /auth/me` | 401 | ✔ | ✔ |
 | Laboratorios guardados (`/labs`) | 401 | 401 | ✔, solo los suyos |
+| `GET /labs/:id` | El del temario | El del temario | Su copia o, si no tiene, el del temario |
 
 Una sesión se identifica por un UUID aleatorio, y la `labKey` del navegador también es aleatoria. No hay más control sobre quién usa una sesión: lo que hay en ella es un laboratorio, no datos de nadie.
+
+## Límite de intentos
+
+Diez contraseñas incorrectas desde una dirección en 15 minutos, o 30 registros en una hora, y la API responde 429 hasta que pase el plazo. Entrar bien no cuenta. El contador está en memoria: un reinicio lo pone a cero.
+
+La dirección no puede salir de una cabecera cualquiera, porque Tailscale Funnel también es público y quien lo llame directamente puede escribir la `CF-Connecting-IP` que quiera. Lo que no puede cambiar es `X-Forwarded-For`, que Funnel reescribe con la dirección que se conectó. Si esa dirección es de Cloudflare y `CF-Worker` nombra al worker propio, cuenta `CF-Connecting-IP`; si no, cuenta la dirección conectada. En IPv6 cuenta el /64 entero. Está en `auth-limit.ts`.
 
 ## Los cambios de Eve
 

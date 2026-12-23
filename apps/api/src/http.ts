@@ -12,6 +12,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -26,7 +27,9 @@ import {
   validateLab,
   type LabJson,
 } from '@netbench/engine';
+import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
+import { AuthLimiter, clientAddress } from './auth-limit.ts';
 import {
   deleteLab,
   findUser,
@@ -40,6 +43,8 @@ import {
 import { SimService } from './sim.service.ts';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'netbench-dev-secret-change-me';
+
+const MIN_PASSWORD_LENGTH = 8;
 
 export interface AuthUser {
   id: string;
@@ -142,11 +147,19 @@ export class HealthController {
 
 @Controller('auth')
 export class AuthController {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(AuthLimiter) private readonly limiter: AuthLimiter,
+  ) {}
 
   @Post('register')
-  async register(@Body() body: { email?: string; password?: string }) {
+  async register(@Req() req: Request, @Body() body: { email?: string; password?: string }) {
     if (!body.email || !body.password) throw new HttpException('email and password required', 400);
+    // New accounts only: `login` must keep accepting the shorter passwords of older accounts.
+    if (typeof body.password !== 'string' || [...body.password].length < MIN_PASSWORD_LENGTH) {
+      throw new HttpException(`password must be at least ${MIN_PASSWORD_LENGTH} characters`, 400);
+    }
+    this.limiter.take('register', clientAddress(req));
     try {
       const u = await register(body.email, body.password);
       return { token: this.auth.sign(u), user: { id: u.id, email: u.email, guest: false } };
@@ -156,10 +169,13 @@ export class AuthController {
   }
 
   @Post('login')
-  async login(@Body() body: { email?: string; password?: string }) {
+  async login(@Req() req: Request, @Body() body: { email?: string; password?: string }) {
     if (!body.email || !body.password) throw new HttpException('email and password required', 400);
+    // Counted before the password check, so parallel guesses cannot slip past; a correct password gives it back.
+    const refund = this.limiter.take('login', clientAddress(req));
     try {
       const u = await login(body.email, body.password);
+      refund();
       return { token: this.auth.sign(u), user: { id: u.id, email: u.email, guest: false } };
     } catch (e) {
       boom(e);
@@ -229,9 +245,11 @@ export class LabsController {
     return saveLab(u.id, body);
   }
 
+  /** The caller's own copy, else the built-in lab. Another account's lab is a 404, like an unknown id. */
   @Get(':id')
-  async get(@Param('id') id: string) {
-    const saved = await getLab(id);
+  async get(@Param('id') id: string, @Headers('authorization') auth?: string) {
+    const u = await this.auth.optional(auth);
+    const saved = u && (await getLab(u.id, id));
     const builtin = labById(id);
     const row = saved ?? (builtin ? { id, userId: null, name: builtin.name, json: stripSolution(builtin), updatedAt: '' } : undefined);
     if (!row) throw new HttpException('unknown lab', 404);
@@ -248,7 +266,7 @@ export class LabsController {
   @Delete(':id')
   async del(@Param('id') id: string, @Headers('authorization') auth?: string) {
     const u = await this.auth.fromHeader(auth);
-    if (!(await deleteLab(id, u.id))) throw new HttpException('not found', 404);
+    if (!(await deleteLab(u.id, id))) throw new HttpException('not found', 404);
     return { ok: true };
   }
 }
@@ -267,7 +285,7 @@ export class SessionsController {
   @Post()
   async open(@Headers('authorization') auth: string | undefined, @Body() body: { labId?: string; lab?: LabJson; labKey?: string }) {
     const u = await this.user(auth);
-    const saved = body.labId ? await getLab(body.labId) : undefined;
+    const saved = body.labId ? await getLab(u.id, body.labId) : undefined;
     const lab = body.lab ?? (body.labId ? labById(body.labId) ?? saved?.json : undefined) ?? BUILTIN_LABS[0];
     const labKey = typeof body.labKey === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.labKey) ? body.labKey : undefined;
     const s = this.sim.create(lab, u.id, u.guest, labKey);
