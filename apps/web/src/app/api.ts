@@ -208,22 +208,8 @@ type WsMsg = {
 };
 
 const GUEST_LAB_KEY = 'nb_guest_lab';
-const LAB_KEY_KEY = 'nb_lab_key';
 
 type GuestSnap = { v: 1; at: number; lab: unknown };
-
-/** Stable per-browser key sent with every session; Eve addresses the lab by it so API restarts do not strand it. */
-function loadLabKey(): string {
-  try {
-    const existing = localStorage.getItem(LAB_KEY_KEY);
-    if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
-    const fresh = `lab-${(typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 24)}`;
-    localStorage.setItem(LAB_KEY_KEY, fresh);
-    return fresh;
-  } catch {
-    return `lab-${Math.random().toString(36).slice(2, 14)}`;
-  }
-}
 
 interface TokenPayload {
   sub?: string;
@@ -268,7 +254,6 @@ export class Api {
   onPackets: ((events: PacketEvent[]) => void) | null = null;
   /** Called after a lost server session was transparently recreated from the last snapshot. */
   onRecovered: (() => void) | null = null;
-  readonly labKey = loadLabKey();
 
   private ws: WebSocket | null = null;
   private wsReady: Promise<void> | null = null;
@@ -420,14 +405,14 @@ export class Api {
   }
 
   /**
-   * The server lost our session (restart, redeploy, eviction): reopen the last saved lab under the same labKey so the
-   * UI and Eve keep working. Runs once at a time; returns false when there is nothing to restore from.
+   * The server lost our session (restart, redeploy, eviction): reopen the last saved lab in a new one, so the UI
+   * and Eve keep working. Runs once at a time; returns false when there is nothing to restore from.
    */
   recover(): Promise<boolean> {
     if (this.recovering) return this.recovering;
     this.recovering = (async () => {
       const lab = this.lastLab ?? this.readGuestLab();
-      const body = lab ? { lab, labKey: this.labKey } : this.lastLabId ? { labId: this.lastLabId, labKey: this.labKey } : null;
+      const body = lab ? { lab } : this.lastLabId ? { labId: this.lastLabId } : null;
       if (!body) return false;
       try {
         this.disconnectWs();
@@ -525,7 +510,7 @@ export class Api {
     }
     const r = await this.json<{ sessionId: string; state: LabState; warning?: string }>('/sessions', {
       method: 'POST',
-      body: JSON.stringify({ labId, lab, labKey: this.labKey }),
+      body: JSON.stringify({ labId, lab }),
     });
     this.sessionId.set(r.sessionId);
     this.state.set(r.state);
@@ -552,10 +537,18 @@ export class Api {
     }
   }
 
+  /** Finds out now, not at the next poll, whether the server still has our session; `json()` reopens it if not. */
+  async ensureSession(): Promise<void> {
+    await Promise.race([this.refresh().catch(() => undefined), new Promise((r) => setTimeout(r, 5000))]);
+  }
+
   async refresh(): Promise<void> {
     const id = this.sessionId();
     if (!id) return;
-    this.state.set(await this.json<LabState>(`/sessions/${id}/state`));
+    const st = await this.json<LabState>(`/sessions/${id}/state`);
+    // Another lab was opened (or the session recreated, which sets the state itself) while this was in flight.
+    if (this.sessionId() !== id) return;
+    this.state.set(st);
     this.persistSoon();
   }
 

@@ -3173,8 +3173,14 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
   private bindEve() {
     const sid = this.api.sessionId();
     if (!sid) return;
-    this.eve.bind({ nestSessionId: sid, userId: this.api.userId(), context: () => this.eveContext() });
+    this.eve.bind({ nestSessionId: sid, userId: this.api.userId(), context: () => this.liveEveContext() });
     this.eve.onLabMutated = () => void this.api.refresh();
+  }
+
+  /** Eve's tools accept only the exact session id, and an API restart changes it: check it before each message. */
+  private async liveEveContext(): Promise<string> {
+    await this.api.ensureSession();
+    return this.eveContext();
   }
 
   /**
@@ -3183,14 +3189,13 @@ export class Workspace implements OnInit, AfterViewInit, OnDestroy {
    */
   private eveContext(): string {
     const st = this.api.state();
+    const sid = this.api.sessionId() ?? '';
     const sel = this.selected();
     const pkt = this.selectedPkt();
     const lines = [
       '[NetBench context]',
-      // The browser labKey is stable across API restarts; the host resolves it to the current engine session.
-      `labSessionId=${this.api.labKey}`,
-      `labId=${this.api.labKey}`,
-      `engineSession=${this.api.sessionId()}`,
+      `labSessionId=${sid}`,
+      `labId=${sid}`,
       `labName=${st?.name ?? ''}`,
       st?.goal ? `goal=${st.goal}` : '',
       sel ? `selectedDevice=${sel.name} id=${sel.id} kind=${sel.kind}${sel.switchProfile ? ` switchProfile=${sel.switchProfile}` : ''}` : 'selectedDevice=none',

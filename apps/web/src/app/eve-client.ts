@@ -109,13 +109,14 @@ export class EveClient {
   private streamAbort: AbortController | null = null;
   private streamIndex = 0;
   private streamReconnects = 0;
-  private context: () => string = () => '';
+  private context: () => Promise<string> = async () => '';
   /** Requests waiting on the user, in arrival order. */
   private queue: EveHitl[] = [];
   private retries = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   /** Covers the short race where Stop is clicked before a new session has returned its id. */
   private cancelRequested = false;
+  private cancels = 0;
   /** step.failed seen in the current turn with no assistant text after it → the turn "completed" empty. */
   private stepFailure: string | null = null;
   private sawTextThisTurn = false;
@@ -137,7 +138,7 @@ export class EveClient {
     this.msgs.update((m) => [...m, { role: 'sys', text }]);
   }
 
-  bind(opts: { nestSessionId: string; userId: string; context: () => string }): void {
+  bind(opts: { nestSessionId: string; userId: string; context: () => Promise<string> }): void {
     this.nestSessionId = opts.nestSessionId;
     this.userId = opts.userId || 'anon';
     this.context = opts.context;
@@ -176,8 +177,8 @@ export class EveClient {
     }
   }
 
-  private wrap(text: string): string {
-    return `${this.context()}\n\n${text}`;
+  private async wrap(text: string): Promise<string> {
+    return `${await this.context()}\n\n${text}`;
   }
 
   /** Local `eve dev` defaults to :2000; our scripts bind :4010. Probe both before giving up. */
@@ -222,9 +223,13 @@ export class EveClient {
     this.stepFailure = null;
     this.sawTextThisTurn = false;
     try {
+      const cancels = this.cancels;
+      const message = await this.wrap(trimmed);
+      // Stopped while the context was being read: nothing was sent, so there is nothing to cancel on the host.
+      if (cancels !== this.cancels) return;
       let id = this.sessionId();
       if (!id) {
-        const created = await this.postJson('/eve/v1/session', { message: this.wrap(trimmed) });
+        const created = await this.postJson('/eve/v1/session', { message });
         id = String(created.sessionId ?? '');
         if (!id) throw new Error('Agent did not return a session ID');
         this.sessionId.set(id);
@@ -236,7 +241,7 @@ export class EveClient {
         return;
       }
       this.openStream();
-      const r = await this.postJson(`/eve/v1/session/${id}`, { message: this.wrap(trimmed) });
+      const r = await this.postJson(`/eve/v1/session/${id}`, { message });
       if (r.status === 409 || r.status === 404 || r.status === 410 || r.code === 'session_not_active') {
         // The durable session is gone (reset, expired, host storage changed): start a fresh one, once.
         if (opts.fresh) throw new Error('Agent session is no longer active and a fresh one could not be started');
@@ -326,6 +331,7 @@ export class EveClient {
   async cancelTurn(): Promise<void> {
     if (this.stopping()) return;
     this.cancelRequested = true;
+    this.cancels++;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
     this.retries = 0;
