@@ -2,6 +2,7 @@ import { defineTool } from 'eve/tools';
 import { z } from 'zod';
 import { mutationApproval } from '../lib/approval.ts';
 import { commandsDanger, guardCommands, guardLabId } from '../lib/guards.ts';
+import { briefConfig } from '../lib/brief.ts';
 import { mintConfirm, nest, newIdempotencyKey } from '../lib/nest.ts';
 
 export default defineTool({
@@ -19,10 +20,10 @@ export default defineTool({
     const labId = guardLabId(input.labId);
     const commands = guardCommands(input.commands);
     const confirmToken = await mintConfirm(labId, 'apply_device_config');
-    return nest(
+    return briefConfig(await nest<Record<string, unknown>>(
       '/eve/tools/apply_device_config',
       { labId, deviceId: input.deviceId.trim(), commands, confirmToken },
       { idempotencyKey: newIdempotencyKey('apply_device_config') },
-    );
+    ));
   },
 });

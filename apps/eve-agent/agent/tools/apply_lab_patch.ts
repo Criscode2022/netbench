@@ -2,6 +2,7 @@ import { defineTool } from 'eve/tools';
 import { z } from 'zod';
 import { mutationApproval } from '../lib/approval.ts';
 import { guardLabId, guardPatch, patchDanger, type PatchLike } from '../lib/guards.ts';
+import { briefPatch } from '../lib/brief.ts';
 import { mintConfirm, nest, newIdempotencyKey } from '../lib/nest.ts';
 
 export default defineTool({
@@ -38,6 +39,6 @@ export default defineTool({
     const labId = guardLabId(input.labId);
     const patch = guardPatch(input.patch);
     const confirmToken = await mintConfirm(labId, 'apply_lab_patch');
-    return nest('/eve/tools/apply_lab_patch', { labId, patch, confirmToken }, { idempotencyKey: newIdempotencyKey('apply_lab_patch') });
+    return briefPatch(await nest<Record<string, unknown>>('/eve/tools/apply_lab_patch', { labId, patch, confirmToken }, { idempotencyKey: newIdempotencyKey('apply_lab_patch') }));
   },
 });
