@@ -12,6 +12,8 @@ export interface MachineState {
 }
 
 export const LIMITS = { freeMemoryPct: 5, pressure: 4, swapGrowthMb: 1536, freeDiskGb: 15 };
+/** While the model wakes, macOS moves 2 to 4 GB of other apps to swap, once. */
+const WAKING_SWAP_MB = 4096;
 /** Free memory dips for a second or two while a model answers. Only a low that lasts this many readings counts. */
 const LOW_READINGS = 3;
 const EVERY_MS = 5_000;
@@ -39,10 +41,10 @@ export async function readMachine(): Promise<MachineState | null> {
 }
 
 /** Why the run must stop, or null. `low` is how many readings in a row had too little free memory, this one included. */
-export function breach(now: MachineState, start: MachineState, low: number): string | null {
+export function breach(now: MachineState, start: MachineState, low: number, maxGrowthMb = LIMITS.swapGrowthMb, swapFromMb = start.swapMb): string | null {
   if (now.pressure >= LIMITS.pressure) return `memory pressure reached level ${now.pressure}`;
   if (low >= LOW_READINGS) return `free memory stayed under ${LIMITS.freeMemoryPct}%`;
-  if (now.swapMb - start.swapMb > LIMITS.swapGrowthMb) return `swap grew by ${Math.round(now.swapMb - start.swapMb)} MB`;
+  if (now.swapMb - swapFromMb > maxGrowthMb) return `swap grew by ${Math.round(now.swapMb - swapFromMb)} MB`;
   if (now.freeDiskGb < LIMITS.freeDiskGb) return `only ${now.freeDiskGb} GB free on /`;
   return null;
 }
@@ -77,8 +79,7 @@ export async function watchMachine(): Promise<Watchdog> {
     worst.pressure = Math.max(worst.pressure, now.pressure);
     worst.swapMb = Math.max(worst.swapMb, now.swapMb);
     worst.freeDiskGb = Math.min(worst.freeDiskGb, now.freeDiskGb);
-    // While the model wakes, macOS moves 2 to 4 GB of other apps to swap once. Every other limit applies already.
-    const why = breach(now, { ...start, swapMb: swapFrom ?? now.swapMb }, low);
+    const why = breach(now, start, low, swapFrom === null ? WAKING_SWAP_MB : LIMITS.swapGrowthMb, swapFrom ?? start.swapMb);
     if (why) abort.abort(new Error(why));
   }, EVERY_MS);
   const already = breach(start, start, 0);

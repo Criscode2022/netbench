@@ -1,3 +1,4 @@
+import { Agent, fetch as undiciFetch } from 'undici';
 import type { Approval } from './score.ts';
 
 /**
@@ -53,8 +54,11 @@ async function post(url: string, body: unknown, signal: AbortSignal): Promise<Re
   return json;
 }
 
+/** Node drops a stream that is silent for 5 minutes, and a browser does not. Only the time limit of the case ends it. */
+const patient = new Agent({ bodyTimeout: 0, headersTimeout: 0 });
+
 async function* events(url: string, signal: AbortSignal): AsyncGenerator<EveEvent> {
-  const r = await fetch(url, { signal });
+  const r = await undiciFetch(url, { signal, dispatcher: patient });
   if (!r.ok || !r.body) throw new Error(`HTTP ${r.status} from ${url}`);
   const decoder = new TextDecoder();
   let buffer = '';

@@ -42,6 +42,7 @@ export interface Summary extends Rate {
 
 export interface RunPart {
   started: string;
+  commit: string;
   stopped: string | null;
   machine: { start: MachineState | null; awake: MachineState | null; worst: MachineState | null };
 }
@@ -62,6 +63,8 @@ export interface RunReport {
   /** Before the run, once the model holds its memory, and the worst reading during the run. */
   /** One entry per part: a run that the watchdog stopped goes on later with --resume. */
   parts: RunPart[];
+  /** Attempts taken out by hand and run again, and why. */
+  notes?: string[];
   summary: { all: Summary; tuning: Summary; heldBack: Summary; original: Summary; groups: Record<string, Summary> };
   cases: CaseResult[];
 }

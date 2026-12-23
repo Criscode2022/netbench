@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { spawn } from 'node:child_process';
+import { rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { summarize, type AttemptResult, type CaseResult } from './report.ts';
 import { breach, type MachineState } from './watchdog.ts';
+import { isRunning, memoryRequested } from './yield.ts';
 
 const attempt = (round: number, passed: boolean): AttemptResult => ({ round, passed, error: null, resends: 0, seconds: round * 10, firstSignSeconds: { event: 0, action: null, text: null }, rules: [], approvals: [] });
 const entry = (id: string, ...passes: boolean[]): CaseResult => ({ id, group: 'fix', heldBack: false, original: false, attempts: passes.map((p, i) => attempt(i + 1, p)) });
@@ -30,5 +35,35 @@ describe('the watchdog', () => {
     ['a full disk', { freeDiskGb: 14 }, 0, 'only 14 GB free on /'],
   ])('%s', (_name, change, low, why) => {
     expect(breach({ ...start, ...change }, start, low)).toBe(why);
+  });
+
+  it('allows the model 4 GB of swap while it wakes, and counts the run from there', () => {
+    expect(breach({ ...start, swapMb: 6900 }, start, 0, 4096)).toBeNull();
+    expect(breach({ ...start, swapMb: 7200 }, start, 0, 4096)).toBe('swap grew by 4200 MB');
+    expect(breach({ ...start, swapMb: 8300 }, start, 0, undefined, 6900)).toBeNull();
+    expect(breach({ ...start, swapMb: 8500 }, start, 0, undefined, 6900)).toBe('swap grew by 1600 MB');
+  });
+});
+
+describe('making room for another program', () => {
+  it('sees a program by its exact name', () => {
+    const child = spawn('sleep', ['30']);
+    try {
+      expect(isRunning('sleep')).toBe(true);
+      expect(isRunning('no-such-program-here')).toBe(false);
+    } finally {
+      child.kill();
+    }
+  });
+
+  const file = join(tmpdir(), `eval-yield-${process.pid}`);
+  afterEach(() => rmSync(file, { force: true }));
+
+  it('stops for a fresh request, and not for a missing or forgotten one', () => {
+    expect(memoryRequested(file)).toBe(false);
+    writeFileSync(file, '');
+    const modified = statSync(file).mtimeMs;
+    expect(memoryRequested(file, modified + 4 * 60_000)).toBe(true);
+    expect(memoryRequested(file, modified + 6 * 60_000)).toBe(false);
   });
 });
