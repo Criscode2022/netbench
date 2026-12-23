@@ -42,7 +42,7 @@ La API, la web y Eve usan esos mismos métodos. Por eso el motivo de una caída 
 1. `POST /api/sessions` con un `labId` del temario o un laboratorio entero. La API crea un `Engine`, ejecuta las líneas de arranque de cada equipo y devuelve `sessionId` y el estado.
 2. La web pinta el estado. Cada cambio del usuario (cable, equipo, mover) va por `POST /sessions/:id/edit`; cada comando, por `POST /sessions/:id/cli`.
 3. Mientras la sesión está abierta, la web lee el estado cada 1,5 segundos y pasa al lienzo los paquetes que no ha visto. En local, en vez de eso, hay un WebSocket en `/ws` que empuja el estado cada segundo.
-4. La sesión vive en memoria. Si la API se reinicia, la siguiente llamada devuelve `404 session not found`, y la web reabre el último laboratorio guardado con la misma `labKey`, sin que el usuario haga nada.
+4. La sesión vive en memoria. Si la API se reinicia, la siguiente llamada devuelve `404 session not found`, y la web reabre el último laboratorio guardado en una sesión nueva, sin que el usuario haga nada.
 
 ### Por qué en producción no hay socket
 
@@ -50,7 +50,7 @@ La API se publica a través de una plataforma de hosting propia: Cloudflare reci
 
 ## Eve dentro de la arquitectura
 
-Eve no habla con el motor directamente. Sus herramientas son llamadas HTTP a `/api/eve/tools/*`, que resuelven la sesión del navegador por su `labKey`. Las que cambian algo (`apply_device_config`, `apply_lab_patch`, `build_lab`) necesitan un `confirmToken` que la API emite con `POST /api/eve/tools/confirm` y que solo vale una vez, más una `idempotencyKey` para que un reintento no aplique dos veces el mismo cambio. Ver [Eve](./18-eve.md).
+Eve no habla con el motor directamente. Sus herramientas son llamadas HTTP a `/api/eve/tools/*`, que usan el id de sesión que la web manda en cada mensaje. Las que cambian algo (`apply_device_config`, `apply_lab_patch`, `build_lab`) necesitan un `confirmToken` que la API emite con `POST /api/eve/tools/confirm` y que solo vale una vez, más una `idempotencyKey` para que un reintento no aplique dos veces el mismo cambio. Ver [Eve](./18-eve.md).
 
 ## Qué pasa si algo cae
 

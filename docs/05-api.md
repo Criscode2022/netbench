@@ -39,7 +39,7 @@ Ver [Cuentas e invitados](./06-auth.md).
 
 ## Sesiones
 
-Una sesión es un `Engine` vivo en la memoria de la API. Se crea con `POST /sessions` y `{ labId }` o `{ lab }`, más una `labKey` opcional del navegador.
+Una sesión es un `Engine` vivo en la memoria de la API. Se crea con `POST /sessions` y `{ labId }` o `{ lab }`.
 
 | Ruta | Qué hace |
 | --- | --- |
@@ -59,7 +59,7 @@ Una sesión que no existe es `404 session not found`, nunca un 500. La web lo us
 
 ## Herramientas de Eve
 
-`POST /eve/tools/<nombre>`, con `labId` que puede ser el id de la sesión, el del laboratorio o la `labKey` del navegador (gana la sesión más reciente).
+`POST /eve/tools/<nombre>`, con `labId`, que es el id exacto de la sesión. El id de un laboratorio no vale (404): otro visitante puede tener abierto el mismo.
 
 | Herramienta | Cambia algo | Qué hace |
 | --- | :---: | --- |

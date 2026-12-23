@@ -54,4 +54,4 @@ Ese camino pasa por Cloudflare y Tailscale Funnel y no deja pasar WebSockets. En
 
 ## La sesión vive en memoria
 
-Guardar cada sesión en la base de datos haría que un reinicio no se notara, pero cada comando escribiría. En vez de eso, la sesión está en memoria y la web guarda el laboratorio en el navegador cada vez que cambia. Si la API se reinicia, la web reabre el laboratorio desde ahí con la misma `labKey`, y Eve sigue encontrándolo.
+Guardar cada sesión en la base de datos haría que un reinicio no se notara, pero cada comando escribiría. En vez de eso, la sesión está en memoria y la web guarda el laboratorio en el navegador cada vez que cambia. Si la API se reinicia, la web reabre el laboratorio desde ahí en una sesión nueva, y lo comprueba antes de cada mensaje a Eve para mandarle el id que vale.

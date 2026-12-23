@@ -12,7 +12,7 @@ Eve **lee el motor**: no se inventa una topología ni da por buena una red rota.
 
 ## Qué recibe
 
-Cada mensaje de la web lleva delante un bloque `[NetBench context]` con la topología entera (equipos, direcciones, puertas de enlace, estado de los puertos, hasta 40 equipos), el último Check, las últimas caídas y la última traza, más la `labKey` del navegador. Con ella sus herramientas encuentran la sesión aunque la API se haya reiniciado.
+Cada mensaje de la web lleva delante un bloque `[NetBench context]` con la topología entera (equipos, direcciones, puertas de enlace, estado de los puertos, hasta 40 equipos), el último Check, las últimas caídas y la última traza, más el id de la sesión, el único dato con el que sus herramientas la encuentran. La web comprueba la sesión antes de cada mensaje; si la API se reinicia a mitad de una respuesta, Eve recibe un 404 y hay que volver a preguntar.
 
 ## Herramientas
 

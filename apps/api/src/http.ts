@@ -283,15 +283,13 @@ export class SessionsController {
   }
 
   @Post()
-  async open(@Headers('authorization') auth: string | undefined, @Body() body: { labId?: string; lab?: LabJson; labKey?: string }) {
+  async open(@Headers('authorization') auth: string | undefined, @Body() body: { labId?: string; lab?: LabJson }) {
     const u = await this.user(auth);
     const saved = body.labId ? await getLab(u.id, body.labId) : undefined;
     const lab = body.lab ?? (body.labId ? labById(body.labId) ?? saved?.json : undefined) ?? BUILTIN_LABS[0];
-    const labKey = typeof body.labKey === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.labKey) ? body.labKey : undefined;
-    const s = this.sim.create(lab, u.id, u.guest, labKey);
+    const s = this.sim.create(lab, u.id, u.guest);
     return {
       sessionId: s.id,
-      labKey,
       guest: u.guest,
       state: s.engine.getState(),
       warning: u.guest
@@ -462,12 +460,12 @@ export class EveToolsController {
     @Inject(SimService) private readonly sim: SimService,
   ) {}
 
-  /** `labId` may be the session UUID, the engine lab id or the browser's stable labKey. */
+  /** `labId` is the session UUID the caller holds, never a lab id: another visitor may have the same lab open. */
   private session(labId: string, opts: { count?: boolean } = {}) {
-    const s = labId ? this.sim.resolve(labId) : undefined;
+    const s = this.sim.sessions.get(labId);
     if (!s) {
       throw new HttpException(
-        `lab session "${labId || '(empty)'}" not found — it expired or the API restarted. Use the labSessionId from the latest [NetBench context] block; the UI recreates the session automatically.`,
+        `lab session "${labId || '(empty)'}" not found — it expired or the API restarted. Use the labSessionId from the latest [NetBench context] block; the UI recreates the session automatically. If the block has no newer id, the user must reload the page.`,
         404,
       );
     }

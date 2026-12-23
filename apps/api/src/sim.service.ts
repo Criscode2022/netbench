@@ -22,8 +22,6 @@ export interface Session {
   createdAt: number;
   calls: number[];
   highlights: string[];
-  /** Stable per-browser key the UI sends on open; Eve tools may address the lab by it across API restarts. */
-  labKey?: string;
 }
 
 /** Tool/CLI calls per minute per session (NB_RATE_LIMIT to override). */
@@ -66,7 +64,7 @@ export class SimService {
     return BUILTIN_LABS;
   }
 
-  create(lab: LabJson, userId: string, guest: boolean, labKey?: string): Session {
+  create(lab: LabJson, userId: string, guest: boolean): Session {
     const engine = Engine.fromLab(lab);
     const s: Session = {
       id: randomUUID(),
@@ -76,30 +74,16 @@ export class SimService {
       createdAt: Date.now(),
       calls: [],
       highlights: [],
-      ...(labKey ? { labKey } : {}),
     };
     this.sessions.set(s.id, s);
     return s;
   }
 
+  /** By the exact session UUID only: it is the one thing that ties a session to its visitor, and lab ids are shared. */
   get(id: string): Session {
     const s = this.sessions.get(id);
     if (!s) throw new HttpException('session not found', HttpStatus.NOT_FOUND);
     return s;
-  }
-
-  /** Session id, engine lab id or browser labKey → session (newest wins for a labKey). */
-  resolve(ref: string): Session | undefined {
-    const direct = this.sessions.get(ref);
-    if (direct) return direct;
-    let best: Session | undefined;
-    for (const s of this.sessions.values()) {
-      if (s.labKey === ref || s.engine.id === ref) {
-        // `>=`: two sessions opened in the same millisecond tie, and the Map iterates in insertion order.
-        if (!best || s.createdAt >= best.createdAt) best = s;
-      }
-    }
-    return best;
   }
 
   rateLimit(s: Session): void {

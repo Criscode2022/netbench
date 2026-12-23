@@ -45,13 +45,13 @@ En noviembre de 2026 Eve se quedó sin modelos (los de su cadena salieron del pl
 
 ### Un test que fallaba la mitad de las veces
 
-«eve tools resolve a browser labKey to the newest session» abría dos sesiones seguidas con la misma `labKey` y esperaba la segunda. A veces las dos tenían el mismo milisegundo, y la API se quedaba con la primera: Eve habría leído un laboratorio que el navegador ya había cambiado. El empate ahora lo gana la sesión más nueva. Importaba más desde que los tests son la puerta del despliegue.
+«eve tools resolve a browser labKey to the newest session» abría dos sesiones seguidas con la misma `labKey` y esperaba la segunda. A veces las dos tenían el mismo milisegundo, y la API se quedaba con la primera: Eve habría leído un laboratorio que el navegador ya había cambiado. El empate ahora lo gana la sesión más nueva. Importaba más desde que los tests son la puerta del despliegue. Desde el 23 de diciembre de 2026 la `labKey` ya no existe: una sesión solo se encuentra por su id exacto, así que no queda ningún empate que resolver.
 
 ## Resultados
 
 - **48 laboratorios** comprobados en cada ejecución de los tests: los 22 modelos pasan tal cual, los 26 ejercicios fallan tal cual y pasan con su parche, y aplicarlo dos veces no rompe nada.
 - **El mismo motivo en todas partes**: un test comprueba que la caída de `get_path` es la misma que enseña el inspector de paquetes.
-- **129 tests** (64 del motor, 65 de la API). `tsc --noEmit` pasa limpio en el motor y en la API.
+- **141 tests** (64 del motor, 77 de la API). `tsc --noEmit` pasa limpio en el motor y en la API.
 - **Desplegado en cada push**, con los tests como puerta, desde el 18 de noviembre de 2026; desde el 20, la web, la API y Eve en la misma plataforma y sin servicios de pago.
 - **Cinco idiomas** en la interfaz.
 

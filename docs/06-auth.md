@@ -24,7 +24,7 @@ Quien abre la web no tiene que registrarse. La web pide `POST /api/auth/guest` y
 | Laboratorios guardados (`/labs`) | 401 | 401 | ✔, solo los suyos |
 | `GET /labs/:id` | El del temario | El del temario | Su copia o, si no tiene, el del temario |
 
-Una sesión se identifica por un UUID aleatorio, y la `labKey` del navegador también es aleatoria. No hay más control sobre quién usa una sesión: lo que hay en ella es un laboratorio, no datos de nadie.
+Una sesión se identifica por un UUID aleatorio que solo recibe quien la abre, y ninguna ruta la encuentra por otro dato, tampoco las herramientas de Eve. No hay más control sobre quién usa una sesión: lo que hay en ella es un laboratorio, no datos de nadie.
 
 ## Límite de intentos
 

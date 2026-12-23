@@ -2,7 +2,7 @@
 
 Read this file before changing code. It is the continuation brief for another coding agent: product rules, architecture, how to run and deploy, UI modes, Eve, tests, recent work, and what not to break.
 
-Last updated: 2026-12-23 (saved labs keyed per account, sign-in limits; before that, on 2026-12-10: Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
+Last updated: 2026-12-23 (sessions found only by their exact id, saved labs keyed per account, sign-in limits; before that, on 2026-12-10: Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
 
 ---
 
@@ -195,6 +195,8 @@ Global prefix `/api`. CORS allows only `https://netbench.cristiancode.dev` and `
 | Eve tools | `POST /api/eve/tools/{confirm,get_lab_state,get_device,get_path,run_check,apply_device_config,apply_lab_patch,build_lab,highlight_devices,list_commands}` |
 | WS | `GET /ws?sessionId=` (not under `/api`) |
 
+**A session is found only by its exact UUID** (`SimService.sessions`), in REST, `/ws` and every Eve tool, where the field is called `labId`. Never look one up by lab id, name or a browser key: built-in ids are shared, and until 2026-12-23 one returned the newest session of any visitor. The UUID is the whole access check: sessions carry a `userId`, but no route compares it, because Eve calls the API without the visitor's token.
+
 `purpose` values: `apply_lab_patch`, `apply_device_config`, `build_lab`. Missing token → 403. Rate limit: 120 CLI/tool calls per minute per session (`NB_RATE_LIMIT`); a 429 carries a `Retry-After` header (`RateLimitException` + `rate-limit.filter.ts`) and `retryAfter` in the body.
 
 **Idempotent replay** (`SimService.replayed/remember`): the three mutating Eve tool routes accept `idempotencyKey` (body, or `Idempotency-Key` header). A repeat within 10 min returns the stored response with `replayed: true` instead of applying again or failing with 403 on the already-consumed `confirmToken`; a key reused for another purpose is 409. `GET /api/health` reports `version` (`NETBENCH_BUILD` / `HOSTING_COMMIT_SHA` / `SOURCE_VERSION`, else `dev`), `uptimeSec`, `eveTools: true`, `idempotency: true` — the Eve host uses these to tell "old deploy" from "down".
@@ -218,7 +220,7 @@ Docker image: `apps/api/Dockerfile` (monorepo context) builds the API only. Eve 
 Env: `PORT`, `HOST` (listen address; default `0.0.0.0`, the hosting platform sets `127.0.0.1`), `JWT_SECRET`, `DATABASE_URL`.
 
 Run: `npm run start -w @netbench/api` → `http://127.0.0.1:3001/api/health`  
-Tests: `npm test -w @netbench/api` (65 tests).
+Tests: `npm test -w @netbench/api` (77 tests).
 
 ---
 
@@ -366,7 +368,7 @@ eve **0.47.x**, self-hosted (`eve build` / `eve start`). `defineAgent({ model })
 - Evals: run them **one at a time** (`npx eve eval --max-concurrency 1`). In parallel, the queued requests on one local engine timed out, and on 2026-11-19 Bionic stopped answering during a parallel run. Results on local models (2026-11-19/20) are far below the cloud models': see §10.
 - Drawer errors: read `data.message` / `data.error` / `code`, not only `data.error`.
 
-Angular drawer (`eve-client.ts`): the context block prepended to every message carries the whole topology (devices, addresses, gateways, port state), last Check, recent drops and last trace (capped at 40 devices). **HITL by `kind`**: `question` always reaches the user (card with option buttons; `allowFreeform` or option-less questions are answered by typing in the composer — `sendEve()` routes to `eve.answer()`; a typed option label/index resolves the option); `tool-approval` is auto-answered when **Auto-approve** (`nb_eve_auto`, default on) is on; `session-limit` is always answered `continue`. Requests queue (`pendingCount`), auto-answered ones never flash in the card. **Auto-retry**: a failed turn is re-sent up to 3× (2 s / 5 s / 12 s, jittered, `retry in Ns` hints honoured, countdown via `retryAt`) **into the same durable session** so history and the host's model rotation survive; only `session.failed` or a 404/409/410 from eve replaces the session. A `step.failed` followed by an empty `turn.completed`/`session.waiting` (eve's terminal model failure path) counts as a failed turn. **Stream reconnect**: if the NDJSON stream drops mid-turn it reconnects from the cursor up to 6× with backoff (`reconnecting`), deduping by `meta.id`; `message.appended` renders `messageSoFar` so text streams. `action.result` for `apply_*`/`build_lab` triggers `api.refresh()`.
+Angular drawer (`eve-client.ts`): the context block prepended to every message carries the session UUID as `labSessionId` (`Api.ensureSession()` checks it first, so a session lost to an API restart is reopened before Eve gets its id; a restart in the middle of a turn still gives Eve a 404 and the user asks again) and the whole topology (devices, addresses, gateways, port state), last Check, recent drops and last trace (capped at 40 devices). **HITL by `kind`**: `question` always reaches the user (card with option buttons; `allowFreeform` or option-less questions are answered by typing in the composer — `sendEve()` routes to `eve.answer()`; a typed option label/index resolves the option); `tool-approval` is auto-answered when **Auto-approve** (`nb_eve_auto`, default on) is on; `session-limit` is always answered `continue`. Requests queue (`pendingCount`), auto-answered ones never flash in the card. **Auto-retry**: a failed turn is re-sent up to 3× (2 s / 5 s / 12 s, jittered, `retry in Ns` hints honoured, countdown via `retryAt`) **into the same durable session** so history and the host's model rotation survive; only `session.failed` or a 404/409/410 from eve replaces the session. A `step.failed` followed by an empty `turn.completed`/`session.waiting` (eve's terminal model failure path) counts as a failed turn. **Stream reconnect**: if the NDJSON stream drops mid-turn it reconnects from the cursor up to 6× with backoff (`reconnecting`), deduping by `meta.id`; `message.appended` renders `messageSoFar` so text streams. `action.result` for `apply_*`/`build_lab` triggers `api.refresh()`.
 
 ---
 
@@ -388,7 +390,7 @@ If API is down, the UI still loads but labs/CLI fail (`ECONNREFUSED 3001`). macO
 
 ```bash
 npm test -w @netbench/engine   # 64
-npm test -w @netbench/api      # 65
+npm test -w @netbench/api      # 77
 ```
 
 `npm run build -w @netbench/engine` and `-w @netbench/api` (`tsc --noEmit`) both pass clean (checked 2026-11-18).
@@ -501,7 +503,7 @@ Previous verification (2026-11-18): engine 64 tests green; API 37 tests green (6
 11. **No regex literals / arrow functions in templates** — Angular rejects them; use component methods (`isApproveOption`, `reachHasTarget`).
 12. **Terminal input** binds `[value]`/`(input)` to a signal on purpose: `ngModel` writes programmatic changes asynchronously, which breaks Tab completion and ↑/↓ history.
 13. **Hints are state, not simulation** — `hintsFor()` only reads engine facts (adminUp, status, peers, running-config, checks). Never add a hint that predicts forwarding.
-14. **`HTTP 404 — Cannot POST /api/eve/tools/confirm` from Eve** (usually with `lab session not found` for the UI's `labKey`) means the API is an older build than the web app and Eve. Check `GET https://netbench-api.cristiancode.dev/api/health`: `version` must be a recent `main` commit and `eveTools: true`. The hosting platform deploys every push; if it did not, look at the deploy in its admin (a failed test leaves the old build serving).
+14. **`HTTP 404 — Cannot POST /api/eve/tools/confirm` from Eve** means the API is an older build than the web app and Eve. Check `GET https://netbench-api.cristiancode.dev/api/health`: `version` must be a recent `main` commit and `eveTools: true`. The hosting platform deploys every push; if it did not, look at the deploy in its admin (a failed test leaves the old build serving).
 15. **No socket in production** — `WS` is `null` off localhost and `Api.poll()` reads the state. A `wss://` URL would fail on the HTTP-only path and the footer would sit on Reconnecting.
 16. **Eve says `MODEL_CALL_FAILED` with `ECONNREFUSED`/`ECONNRESET`/`EPIPE` on `127.0.0.1:1235`** — Bionic is down or hung (on 2026-11-19 it kept its port open but reset every connection until the app was restarted). Eve answers `The local model is unavailable (Bionic: …)` within seconds; the drawer re-sends the turn 3 times. On 2026-12-10 Bionic also answered every request 400 `Compute error` for a while and then stopped answering chat while `/models` still answered; restarting Bionic is the owner's call. Check `curl -s 127.0.0.1:1235/v1/models` and Mac mini Monitor's AI page.
 17. **Phone header width** — at 390 px the header holds the lab picker, Help (Basic), Undo (not in Basic), Check and Basic on / ⋯. My labs, Save and Redo are hidden below `md` (My labs and Save a copy are in ⋯). One more button made the header 516 px wide and mobile Chrome then zoomed the whole page out; measure `document.documentElement.scrollWidth` at 390 after any header change.
@@ -517,7 +519,6 @@ These are ideas, not commitments:
 
 - Recable/no-shut existing Gi0/3 on old sessions without asking the user to delete the cable.
 - Persist Basic/Advanced/Focus per user account, not only localStorage.
-- `SimService.resolve()` also matches an engine lab id, so `/api/eve/tools/*` called with a builtin id finds the newest session of any visitor and returns its session id. Decide whether Eve still needs that; the UI sends the session UUID and `labKey`.
 - Make the web and Eve deploys wait for GitHub Actions (`.github/workflows/ci.yml` tests every push); today only the API deploy runs the tests itself.
 - Bump root `package.json` `engines.node` to `>=24` (eve's real requirement).
 - Desktop Basic is unused; only phones. Desktop uses Simple vs Advanced.

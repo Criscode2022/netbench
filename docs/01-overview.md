@@ -55,7 +55,7 @@ El motor es la única fuente de verdad. La web nunca decide si un paquete llega:
 | Idiomas de la interfaz | 5: inglés, español, francés, alemán y portugués |
 | Herramientas de Eve | 10, con 3 subagentes y 7 habilidades |
 | Tests del motor | 64 |
-| Tests de la API | 65 |
+| Tests de la API | 77 |
 | Código | unas 7.700 líneas en el motor, 1.200 en la API, 14.600 en la web |
 
 ## Por dónde seguir
