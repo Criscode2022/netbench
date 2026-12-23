@@ -58,6 +58,9 @@ jobs:
       - name: Test the API
         run: npm test -w @netbench/api 2>&1 | tee "$RUNNER_TEMP/ci-reports/api.vitest.txt"
 
+      - name: Test what Eve asks before doing
+        run: npm test -w @netbench/eve-agent
+
       # Angular's strict template checks run here, so this is the web app's typecheck too.
       - name: Build the web app
         run: npm run build -w @netbench/web

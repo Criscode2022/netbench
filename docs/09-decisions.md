@@ -26,7 +26,7 @@ El motor guarda cada laboratorio en memoria (tablas ARP, MAC, vecinos OSPF, conc
 
 ## Eve no puede cambiar nada sin token
 
-Eve es un modelo de lenguaje, y un modelo puede equivocarse o ser engañado. Sus herramientas de lectura son libres; las que cambian la red necesitan un `confirmToken` que emite la API, de un solo uso y para un propósito. Eve lo pide justo antes de cada cambio y nunca acepta uno que diga el modelo. Por defecto la aprobación es automática, para que la demo sea fluida; con `EVE_APPROVAL=always` o el interruptor del cajón, cada cambio espera a que la persona lo apruebe.
+Eve es un modelo de lenguaje, y un modelo puede equivocarse o ser engañado. Sus herramientas de lectura son libres; las que cambian la red necesitan un `confirmToken` que emite la API, de un solo uso y para un propósito. Eve lo pide justo antes de cada cambio y nunca acepta uno que diga el modelo. Por defecto la aprobación es automática, para que la demo sea fluida; con el interruptor del cajón apagado, reemplazar el laboratorio, borrar equipos o apagar un puerto espera a que la persona lo apruebe, y con `EVE_APPROVAL=always` espera cada cambio.
 
 ## Modelos locales, aunque sean más lentos
 

@@ -29,7 +29,7 @@ If the message has no `[NetBench context]` block, or a tool says the lab session
 
 ## Changing the lab
 
-`apply_device_config`, `apply_lab_patch` and `build_lab` **run immediately** — there is no approve button in the normal flow. So:
+`apply_device_config`, `apply_lab_patch` and `build_lab` **run immediately**. With Auto-approve off, the host first asks the user before a call that replaces the lab, removes devices or shuts an interface down; you do not ask for it yourself. If the user declines, nothing was changed: say so and stop, and do not reach the same result with another tool. So:
 
 - Say what you are about to change in one line, then do it, then report the tool's result honestly. Never claim a change until the tool returned success.
 - Make the smallest change that fixes the goal. Do not rebuild a lab to fix one port.

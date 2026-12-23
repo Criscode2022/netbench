@@ -9,7 +9,7 @@
     "build": "eve build",
     "start": "eve start --host ${HOST:-127.0.0.1} --port ${PORT:-4010}",
     "evals": "tsx --tsconfig evals/tsconfig.json evals/run.ts",
-    "test": "vitest run evals",
+    "test": "vitest run",
     "typecheck:evals": "tsc -p evals/tsconfig.json"
   },
   "dependencies": {
