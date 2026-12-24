@@ -60,4 +60,4 @@ En noviembre de 2026 Eve se quedó sin modelos (los de su cadena salieron del pl
 - La web no tiene tests automáticos; se prueba con el build de producción y a mano en el navegador, a 390 × 844 y a 1280 × 800.
 - GitHub Actions prueba cada push, pero solo el despliegue de la API espera a los tests. Ver [Testing · CI](./16-testing-ci.md).
 - La API y Eve dependen de que ese Mac esté encendido; la web no, porque está en Cloudflare.
-- Eve con un 9B local es lento (unos dos minutos y medio para un arreglo de varios pasos), atiende una conversación a la vez y falla más evals que con modelos grandes.
+- Eve es lenta (38 segundos de mediana para un arreglo), atiende una conversación a la vez.

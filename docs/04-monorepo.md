@@ -61,10 +61,10 @@ Angular con componentes standalone y plantillas en ficheros aparte. 16 ficheros 
 | --- | --- |
 | `agent/agent.ts`, `agent/lib/model.ts` | El agente y su cadena de modelos |
 | `agent/tools/` | Las 10 herramientas |
-| `agent/subagents/` | `explainer`, `fixer`, `builder` |
-| `agent/skills/` | 7 habilidades en Markdown |
+| `agent/subagents/` | `explainer`, `fixer` |
+| `agent/skills/` | 8 habilidades en Markdown |
 | `agent/lib/` | Aprobaciones, guardas de entrada, el cliente de la API, el esquema de laboratorio |
-| `evals/` | Conversaciones de prueba con un modelo de verdad ([última ejecución](./15-testing-e2e.md#con-modelos-locales)) |
+| `evals/` | Conversaciones de prueba con un modelo de verdad ([resultados](./15-testing-e2e.md#resultados)) |
 
 ## Scripts de la raíz
 

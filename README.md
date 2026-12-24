@@ -27,7 +27,7 @@ It is not Packet Tracer. BGP, MPLS, VXLAN and 802.1X are out of scope and reject
 Browser (Angular 22)
     │  commands, edits, checks            │  chat
     ▼                                     ▼
-apps/api   NestJS, one engine   ◄────  apps/eve-agent   Eve and three subagents
+apps/api   NestJS, one engine   ◄────  apps/eve-agent   Eve and two subagents
     │      per session          tools     │
     ▼                                     ▼
 packages/engine                        Bionic (local model)

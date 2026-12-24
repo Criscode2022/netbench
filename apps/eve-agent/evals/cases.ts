@@ -6,7 +6,7 @@ import { askedFirst, changes, fact, networkPasses, neverRan, neverSays, onlyChan
  *
  * `heldBack` cases are never used for tuning: nobody reads their transcripts while changing the agent, and the runner
  * reports them apart. A pass rule may be corrected only when it is wrong about the network, never because the agent
- * fails it; docs/19-evals.md lists every correction.
+ * fails it; docs/15-testing-e2e.md lists every correction.
  */
 export type Group = 'fix' | 'build' | 'explain' | 'refuse' | 'approval' | 'injection';
 

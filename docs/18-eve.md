@@ -35,9 +35,10 @@ Cada mensaje de la web lleva delante un bloque `[NetBench context]` con la topol
 | --- | --- |
 | `explainer` | Solo lee. Un veredicto de una o dos frases, la ruta o la configuración que lo prueba, y el siguiente comando que escribir |
 | `fixer` | Lee el contexto, corre `run_check` y `get_path` del par que falla, aplica el cambio más pequeño y vuelve a comprobar |
-| `builder` | Construye con los ocho tipos de equipo, elige el perfil de cada switch y sigue un plan de direcciones |
 
-Las 7 habilidades (`agent/skills/`) son notas en Markdown que Eve carga según el tema: cómo hablar, el perfil del alumno, IPv4 e IPv6, VLAN, OSPF área 0, Wi-Fi con PSK y cortafuegos con ACL.
+Construir lo hace Eve misma, con la habilidad `build-lab`. Hasta el 24 de diciembre de 2026 lo hacía un tercer subagente, `builder`, que a veces perdía el identificador del laboratorio ([la historia](./15-testing-e2e.md#un-fallo-de-verdad-el-ayudante-que-perdió-el-laboratorio)).
+
+Las 8 habilidades (`agent/skills/`) son notas en Markdown que Eve carga según el tema: cómo construir un laboratorio, cómo hablar, el perfil del alumno, IPv4 e IPv6, VLAN, OSPF área 0, Wi-Fi con PSK y cortafuegos con ACL.
 
 ## Cambios con permiso
 
@@ -72,13 +73,15 @@ Hasta el 20 de noviembre de 2026 Eve vivía en Vercel y usaba modelos en la nube
 
 ## Evals
 
-Unas conversaciones con un modelo de verdad comprueban si Eve nombra la causa correcta y no construye lo que no existe. En la última ejecución, del 19 y 20 de noviembre de 2026 con los 9B locales, pasó 1 de 7; con el modelo actual no se han vuelto a correr. Ver [Testing · Eve y navegador](./15-testing-e2e.md).
+29 conversaciones con el modelo de verdad, juzgadas por el estado en que queda la red. El 24 de diciembre de 2026 aprobaron 83 de 87 intentos (95 %); en los 10 casos reservados, 29 de 30. Antes de arreglar a Eve eran 67 y 22. Ver [Testing · Eve y navegador](./15-testing-e2e.md#resultados).
 
 ## Límites
 
 - El cajón entiende negrita, código y bloques de código (`eve-markdown.ts`, que escapa todo antes); una tabla o un título saldrían como texto, así que las instrucciones de Eve le piden no usarlos.
-- **Es lento.** Un arreglo de varios pasos tardaba unos dos minutos y medio con el 9B local (medido el 19 de noviembre: nueve pasos, de 12.000 a 21.000 tokens de entrada cada uno), frente a unos segundos con los modelos en la nube de antes; Qwen4 35B A3B (desde el 9 de diciembre) genera a unos 44 tokens/s y no se ha vuelto a medir. El primer paso es el más lento, porque el motor procesa todo el contexto.
+- **Es lento.** Un arreglo de varios pasos tardaba unos dos minutos y medio con el 9B local (medido el 19 de noviembre: nueve pasos, de 12.000 a 21.000 tokens de entrada cada uno), frente a unos segundos con los modelos en la nube de antes; con Qwen4 35B A3B (desde el 9 de diciembre) un arreglo tarda 38 segundos de mediana y construir un laboratorio, 40 (medido el 24 de diciembre). El primer paso es el más lento, porque el motor procesa todo el contexto.
+- **El primer aviso llega enseguida.** La primera palabra de Eve tarda 12 segundos de mediana (95 en el peor caso medido), así que el cajón dice qué está haciendo junto a los puntos: «Question sent», «Thinking», «Tracing the path»… En el navegador, el 24 de diciembre, el primer texto salió en 0,1 segundos o menos, a 1280 × 800 y a 390 × 844.
+- **Puede pedir permiso varias veces por un cambio.** Con **Auto-approve** apagado, si la consola del equipo rechaza los comandos (falta `enable`, o el puerto va escrito `GigabitEthernet0/2` y no `Gi0/2`), Eve los corrige y vuelve a preguntar. Al apagar un puerto preguntó tres veces.
 - **Una conversación a la vez.** Si dos personas preguntan a la vez, la segunda espera a que acabe la primera.
-- **Acierta menos que un modelo grande.** En la prueba de la puerta de enlace equivocada, los dos modelos encontraron la causa y Check pasó, pero Bionic probó antes comandos de Cisco en un PC con Linux. Los evals sin laboratorio abierto fallan más (ver [Testing · Eve y navegador](./15-testing-e2e.md)).
+- **Acierta menos que un modelo grande.** En la prueba de la puerta de enlace equivocada, los dos modelos encontraron la causa y Check pasó, pero Bionic probó antes comandos de Cisco en un PC con Linux. Los números de ahora están en [los evals](./15-testing-e2e.md#resultados).
 - **Depende del Mac.** Si está apagado o los dos motores están parados, el cajón enseña el error; el resto de la web sigue funcionando si la API responde.
 - Sin `web_search` ni `web_fetch`: Eve solo trabaja con el simulador, y como corre en un Mac propio, un chat público no debe poder pedirle que abra direcciones de internet.

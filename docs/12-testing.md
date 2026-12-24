@@ -21,7 +21,8 @@ npm test -w @netbench/engine      # 64, sin nada levantado
 npm test -w @netbench/api         # 77, la aplicación Nest en memoria
 npm run build -w @netbench/engine # tsc --noEmit
 npm run build -w @netbench/api    # tsc --noEmit
-cd apps/eve-agent && npx eve eval --max-concurrency 1 # los evals de Eve; Bionic y la API en :3001
+npm run test:evals                # las reglas de los evals y las guardas de Eve, sin modelo
+npm run evals                     # los evals de Eve, con Bionic; tardan unas horas
 ```
 
 ## Convenciones
@@ -35,4 +36,4 @@ cd apps/eve-agent && npx eve eval --max-concurrency 1 # los evals de Eve; Bionic
 ## Qué no está cubierto
 
 - **La web no tiene tests automáticos.** Se comprueba con el build de producción, que verifica los tipos de las plantillas, y a mano en el navegador, a 390 × 844 y a 1280 × 800.
-- **Los evals no corren solos**: necesitan los modelos locales, tardan (unos minutos cada uno) y su resultado depende del modelo. La última ejecución, del 19 y 20 de noviembre de 2026 con los 9B locales, pasó 1 de 7; con el modelo actual no se han vuelto a correr.
+- **Los evals no corren solos**: necesitan el modelo local, tardan unas horas y su resultado depende del modelo. Sus reglas sí se prueban en cada push, sin modelo. Ver [los resultados](./15-testing-e2e.md#resultados).

@@ -41,4 +41,4 @@ Si algo falla, ese commit queda como fallido y la API anterior sigue sirviendo. 
 ## Lo que no cubre
 
 - **La web y Eve no pasan por esa puerta.** Son otros dos proyectos de la misma plataforma, y su build no corre los tests. Un commit que solo toca `apps/web` llega a producción aunque el motor esté roto, porque el build de Angular no importa el motor; GitHub Actions lo marca en rojo.
-- **Los evals** no corren solos (ver [Testing · Eve y navegador](./15-testing-e2e.md)).
+- **Los evals** no corren solos, porque necesitan el modelo del Mac. GitHub Actions prueba sus reglas sin modelo (ver [Testing · Eve y navegador](./15-testing-e2e.md)).
