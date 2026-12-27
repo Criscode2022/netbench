@@ -30,9 +30,13 @@ export function guardLabId(labId: string): string {
   return id;
 }
 
-/** Normalises CLI lines (trim, drop blanks) and rejects out-of-scope or destructive commands. */
+/** The device CLI knows ports as Gi0/2 only. */
+const LONG_PORT = /^int(?:erface)?\s+(?:gigabitethernet|gigabit|gige|gig|g)\s*(\d+\/\d+(?:\.\d+)?)$/i;
+
+/** Writes CLI lines the way the devices take them, and rejects out-of-scope or destructive commands. */
 export function guardCommands(commands: readonly string[]): string[] {
-  const lines = commands.map((l) => l.trim()).filter(Boolean);
+  const lines = commands.map((l) => l.trim().replace(LONG_PORT, 'interface Gi$1')).filter(Boolean);
+  if (/^conf/i.test(lines[0] ?? '')) lines.unshift('enable');
   if (!lines.length) throw new GuardError('commands is empty after trimming — pass at least one CLI line.');
   if (lines.length > 60) throw new GuardError('commands has more than 60 lines — split the change into smaller apply_device_config calls.');
   for (const line of lines) {

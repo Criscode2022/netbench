@@ -1,6 +1,8 @@
 import { defineTool } from 'eve/tools';
 import { z } from 'zod';
 import { mutationApproval } from '../lib/approval.ts';
+import { rememberApproved } from '../lib/approved-change.ts';
+import { patchChange } from '../lib/change.ts';
 import { guardLabId, guardPatch, patchDanger, type PatchLike } from '../lib/guards.ts';
 import { briefPatch } from '../lib/brief.ts';
 import { mintConfirm, nest, newIdempotencyKey } from '../lib/nest.ts';
@@ -8,7 +10,7 @@ import { mintConfirm, nest, newIdempotencyKey } from '../lib/nest.ts';
 export default defineTool({
   description:
     'Add/remove devices or cables and run config lines on devices (configs run after links are added). Cables are "Name:port" pairs, e.g. "PC3:eth0" ↔ "SW1:Gi0/3". labId is the labSessionId UUID from context. Do not pass a confirmToken. Runs immediately; report what changed.',
-  approval: mutationApproval<{ labId: string; patch: PatchLike }>({ dangerous: (i) => patchDanger(i.patch) }),
+  approval: mutationApproval<{ labId: string; patch: PatchLike }>({ dangerous: (i) => patchDanger(i.patch), change: (i) => patchChange(i.patch) }),
   inputSchema: z.object({
     labId: z.string(),
     patch: z.object({
@@ -35,10 +37,17 @@ export default defineTool({
       configs: z.array(z.object({ device: z.string(), commands: z.array(z.string()) })).optional(),
     }),
   }),
-  async execute(input) {
+  async execute(input, ctx) {
     const labId = guardLabId(input.labId);
     const patch = guardPatch(input.patch);
+    const effects = patchDanger(patch) ? patchChange(patch) : null;
+    if (effects) rememberApproved(ctx.session.turn.id, effects);
     const confirmToken = await mintConfirm(labId, 'apply_lab_patch');
-    return briefPatch(await nest<Record<string, unknown>>('/eve/tools/apply_lab_patch', { labId, patch, confirmToken }, { idempotencyKey: newIdempotencyKey('apply_lab_patch') }));
+    const answer = await nest<{ ok?: boolean; applied?: string[] }>('/eve/tools/apply_lab_patch', { labId, patch, confirmToken }, { idempotencyKey: newIdempotencyKey('apply_lab_patch') });
+    if (effects) {
+      const removed = new Set(answer.applied?.filter((a) => a.startsWith('remove ')).map((a) => a.toLowerCase()));
+      rememberApproved(ctx.session.turn.id, answer.ok === false ? effects.map(({ text }) => ({ text, mayBeLeftOut: removed.has(text) })) : null);
+    }
+    return briefPatch(answer);
   },
 });

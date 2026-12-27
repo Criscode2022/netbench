@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-type Policy = (ctx: { toolInput: unknown }) => { type: string } | string | boolean;
+// eve keeps this state per session; outside a session there is none.
+vi.mock('eve/context', () => ({ defineState: (_name: string, initial: () => unknown) => ({ get: initial, update: () => {} }) }));
+
+type Policy = (ctx: { toolInput: unknown; session: { turn: { id: string } } }) => { type: string } | string | boolean;
 
 /** The policy is chosen when a tool loads, so every mode loads the tools again. */
 async function decide(tool: 'apply_device_config' | 'apply_lab_patch' | 'build_lab', toolInput: unknown, mode?: string) {
@@ -8,7 +11,7 @@ async function decide(tool: 'apply_device_config' | 'apply_lab_patch' | 'build_l
   vi.stubEnv('EVE_REQUIRE_APPROVAL', undefined);
   vi.stubEnv('EVE_APPROVAL', mode);
   const { default: loaded } = await import(`../agent/tools/${tool}.ts`);
-  const answer = (loaded as { approval: Policy }).approval({ toolInput });
+  const answer = (loaded as { approval: Policy }).approval({ toolInput, session: { turn: { id: 'turn_0' } } });
   return typeof answer === 'object' ? answer.type : answer;
 }
 
