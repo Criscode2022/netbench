@@ -34,7 +34,7 @@ It is **not** Packet Tracer and **not** a CCIE catalog.
 | Eve health | https://netbench-eve.cristiancode.dev/eve/v1/health → `{"ok":true,"status":"ready"}` |
 | Nest API | https://netbench-api.cristiancode.dev/api |
 | API health | https://netbench-api.cristiancode.dev/api/health → `version` is the deployed commit |
-| API WebSocket | none in production (HTTP-only path); the web app polls `GET /sessions/:id/state` |
+| API WebSocket | not used in production, although the path accepts it since December 2026; the web app polls `GET /sessions/:id/state` |
 | Case study | https://cristiancode.dev/featured/netbench, built from `docs/NN-*.md` |
 
 Railway (`api-production-caeb…`, `web-production-033453…`) answered "Application not found" by November 2026 and is gone. Do not point anything back at it.
@@ -400,7 +400,7 @@ Live API (after deploy): builtin labs Check true; `labFromSpec` OBJECTIVE senten
 
 UI changes: **verify in a real browser** at **390×844 and 1280×800**. Exercise the changed path (tap, cable, Add IP, Basic on/off). A single screenshot is not verification.
 
-Eve on local models (measured 2026-11-19, `ex-wrong-gateway`, "Fix it with the smallest change"): Bionic fixed it in 9 steps and ~150 s (it first tried Cisco `ip default-gateway` on the Linux PCs), Ollama in 5 steps and ~150 s with the one-line fix; Check passed both times. The 7 evals ask questions with no lab open: on local models 1 of 7 passed (`refuse-bgp`). The build evals failed on a broken Bionic and on timeouts in a parallel run; `shutdown-iface` gets the reply right but no longer calls `get_lab_state` when no lab is open (the instructions now tell Eve to answer from the message then).
+Eve on local models (measured 2026-11-19, `ex-wrong-gateway`, "Fix it with the smallest change"): Bionic fixed it in 9 steps and ~150 s (it first tried Cisco `ip default-gateway` on the Linux PCs), Ollama in 5 steps and ~150 s with the one-line fix; Check passed both times. The 7 evals of that time asked questions with no lab open: on those local models 1 of 7 passed (`refuse-bgp`). They were replaced in December; current results are in `docs/15-testing-e2e.md`. The build evals failed on a broken Bionic and on timeouts in a parallel run; `shutdown-iface` gets the reply right but no longer calls `get_lab_state` when no lab is open (the instructions now tell Eve to answer from the message then).
 
 ---
 
@@ -427,7 +427,7 @@ All three apps are projects on the owner's hosting platform on the M6 Mac (`~/or
 
 The platform sets `PORT` and `HOST=127.0.0.1` for the two processes. Pages serves `index.html` for unknown paths, so the web needs no SPA rule; the platform would read a `vercel.json`, so do not add one back.
 
-The admin is `http://127.0.0.1:4710` on the M6 (`/api/sites/<id>`, `/api/sites/<id>/runtime?since=0` for logs), `https://cristians-mac-mini-1.tailc16623.ts.net:8444` on the tailnet, and `https://hosting.cristiancode.dev` from the internet. The process path is HTTP only — Cloudflare → Funnel → the platform's public listener → the process — so **no WebSocket** reaches the API; do not reintroduce a production `WS` URL without adding upgrade support to the platform first. Streaming responses do pass (Eve's NDJSON stream is piped end to end). `/api/health` reports `HOSTING_COMMIT_SHA` as `version`.
+The admin is `http://127.0.0.1:4710` on the M6 (`/api/sites/<id>`, `/api/sites/<id>/runtime?since=0` for logs), `https://cristians-mac-mini-1.tailc16623.ts.net:8444` on the tailnet, and `https://hosting.cristiancode.dev` from the internet. The process path is Cloudflare → Funnel → the platform's public listener → the process. It passes WebSocket upgrades since December 2026 (checked on this API's `/ws` on 2026-12-27; it did not when the web was moved here), but the web still polls, so `WS` stays `null` off localhost. Streaming responses do pass (Eve's NDJSON stream is piped end to end). `/api/health` reports `HOSTING_COMMIT_SHA` as `version`.
 
 Verify after a deploy:
 
@@ -505,7 +505,7 @@ Previous verification (2026-11-18): engine 64 tests green; API 37 tests green (6
 12. **Terminal input** binds `[value]`/`(input)` to a signal on purpose: `ngModel` writes programmatic changes asynchronously, which breaks Tab completion and ↑/↓ history.
 13. **Hints are state, not simulation** — `hintsFor()` only reads engine facts (adminUp, status, peers, running-config, checks). Never add a hint that predicts forwarding.
 14. **`HTTP 404 — Cannot POST /api/eve/tools/confirm` from Eve** means the API is an older build than the web app and Eve. Check `GET https://netbench-api.cristiancode.dev/api/health`: `version` must be a recent `main` commit and `eveTools: true`. The hosting platform deploys every push; if it did not, look at the deploy in its admin (a failed test leaves the old build serving).
-15. **No socket in production** — `WS` is `null` off localhost and `Api.poll()` reads the state. A `wss://` URL would fail on the HTTP-only path and the footer would sit on Reconnecting.
+15. **No socket in production** — `WS` is `null` off localhost and `Api.poll()` reads the state. The public path did not pass WebSockets when this was written and does now; polling stays until someone decides to change it.
 16. **Eve says `MODEL_CALL_FAILED` with `ECONNREFUSED`/`ECONNRESET`/`EPIPE` on `127.0.0.1:1235`** — Bionic is down or hung (on 2026-11-19 it kept its port open but reset every connection until the app was restarted). Eve answers `The local model is unavailable (Bionic: …)` within seconds; the drawer re-sends the turn 3 times. On 2026-12-10 Bionic also answered every request 400 `Compute error` for a while and then stopped answering chat while `/models` still answered; restarting Bionic is the owner's call. Check `curl -s 127.0.0.1:1235/v1/models` and Mac mini Monitor's AI page.
 17. **Phone header width** — at 390 px the header holds the lab picker, Help (Basic), Undo (not in Basic), Check and Basic on / ⋯. My labs, Save and Redo are hidden below `md` (My labs and Save a copy are in ⋯). One more button made the header 516 px wide and mobile Chrome then zoomed the whole page out; measure `document.documentElement.scrollWidth` at 390 after any header change.
 18. **Eve's replies are rendered** by `eve-markdown.ts` (escape first, then fenced code, `code`, **bold**). Tables and headings are not rendered; `instructions.md` and the `how-eve-must-talk` skill tell Eve not to write them.

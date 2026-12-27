@@ -50,7 +50,7 @@ Pedir registro antes de tocar nada echa a la mitad de la gente. El invitado tien
 
 Cuando Railway dejó de servir la API, había tres caminos: pagar Railway, rehacer el motor para que corriera en el navegador, o publicar la API desde una plataforma de hosting propia, en un Mac, que ya publica otros servidores en `*.cristiancode.dev`. Se eligió la última: no cuesta nada, despliega en cada push y pasa los tests antes de cada despliegue.
 
-Ese camino pasa por Cloudflare y Tailscale Funnel y no deja pasar WebSockets. En vez de añadirlos a la plataforma, la web lee el estado por HTTP cada 1,5 segundos cuando no hay socket. Es más robusto en general (un proxy de empresa también corta WebSockets), el cliente ya mandaba los comandos por HTTP cuando el socket no estaba, y la lectura del estado no cuenta para el límite de llamadas. El precio es una petición por segundo y medio mientras la pestaña está visible, y que la API depende de que el Mac esté encendido.
+Ese camino pasa por Cloudflare y Tailscale Funnel, y en noviembre de 2026 no dejaba pasar WebSockets. En vez de esperar a que la plataforma los admitiera, la web lee el estado por HTTP cada 1,5 segundos cuando no hay socket. Es más robusto en general (un proxy de empresa también corta WebSockets), el cliente ya mandaba los comandos por HTTP cuando el socket no estaba, y la lectura del estado no cuenta para el límite de llamadas. El precio es una petición por segundo y medio mientras la pestaña está visible, y que la API depende de que el Mac esté encendido. La plataforma ya admite WebSockets (comprobado con esta API el 27 de diciembre de 2026); la lectura por HTTP se mantiene por lo anterior.
 
 ## La sesión vive en memoria
 

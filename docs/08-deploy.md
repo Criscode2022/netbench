@@ -70,7 +70,7 @@ No hace falta regla de SPA: Pages devuelve `index.html` cuando una ruta no exist
 - **El build son los tests.** La API no se compila (corre con `tsx`), así que el paso de build es la puerta: si un test falla, ese commit no se despliega y sigue sirviendo el anterior.
 - La plataforma pone `PORT` y `HOST=127.0.0.1`, y la API escucha ahí; en un contenedor, sin `HOST`, escucha en `0.0.0.0`.
 - `/api/health` devuelve el commit desplegado como `version` (de `HOSTING_COMMIT_SHA`).
-- Sin WebSockets por ese camino: la web lee el estado por HTTP. Ver [Arquitectura](./03-architecture.md#por-qué-en-producción-no-hay-socket).
+- La web de producción lee el estado por HTTP, sin WebSocket, aunque ese camino ya los deja pasar. Ver [Arquitectura](./03-architecture.md#por-qué-en-producción-no-hay-socket).
 
 ### Comprobar un despliegue
 

@@ -28,7 +28,7 @@ La app de GitHub de Railway perdió acceso al repositorio y los pushes dejaron d
 
 ### Railway desapareció
 
-En noviembre el servicio ya no existía y la demo se quedó sin API. Se movió a una plataforma de hosting propia. Como ese camino no deja pasar WebSockets, la web pasó a leer el estado por HTTP. Ver [Decisiones](./09-decisions.md#la-api-en-un-mac-propio-sin-websocket).
+En noviembre el servicio ya no existía y la demo se quedó sin API. Se movió a una plataforma de hosting propia. Como ese camino no dejaba pasar WebSockets entonces, la web pasó a leer el estado por HTTP. Ver [Decisiones](./09-decisions.md#la-api-en-un-mac-propio-sin-websocket).
 
 ### Un inicio de sesión que regalaba cuentas
 

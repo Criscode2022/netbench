@@ -46,7 +46,7 @@ La API, la web y Eve usan esos mismos métodos. Por eso el motivo de una caída 
 
 ### Por qué en producción no hay socket
 
-La API se publica a través de una plataforma de hosting propia: Cloudflare recibe la petición y la manda por Tailscale Funnel a un proceso del Mac. Ese camino es HTTP y no deja pasar WebSockets. La web lo sabe por configuración (`WS` es `null` fuera de localhost) y lee el estado en vez de esperar a que se lo empujen. El cliente envía el comando por HTTP igualmente cuando el socket no está, así que el resultado es el mismo con una petición más cada 1,5 segundos. La API deja que el navegador guarde el preflight de CORS 10 minutos, para que cada lectura sea una sola petición. Ver [Decisiones](./09-decisions.md).
+La API se publica a través de una plataforma de hosting propia: Cloudflare recibe la petición y la manda por Tailscale Funnel a un proceso del Mac. Cuando se montó, en noviembre de 2026, ese camino no dejaba pasar WebSockets, y la web se hizo para no necesitarlos: fuera de localhost `WS` es `null`, y lee el estado en vez de esperar a que se lo empujen. Hoy la dirección pública sí los acepta (comprobado el 27 de diciembre de 2026), pero la web sigue leyendo por HTTP. El cliente envía el comando por HTTP igualmente cuando el socket no está, así que el resultado es el mismo con una petición más cada 1,5 segundos. La API deja que el navegador guarde el preflight de CORS 10 minutos, para que cada lectura sea una sola petición. Ver [Decisiones](./09-decisions.md).
 
 ## Eve dentro de la arquitectura
 
