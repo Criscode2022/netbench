@@ -4,8 +4,8 @@ const LOCAL =
   typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
 const API = LOCAL ? '/api' : 'https://netbench-api.cristiancode.dev/api';
 /**
- * The production API sits behind an HTTP-only proxy (the hosting platform on a Mac, through Cloudflare), so it has
- * no WebSocket: the client polls the session state instead (`POLL_MS`). Localhost keeps the socket.
+ * In production the client polls the session state (`POLL_MS`) and opens no WebSocket. The public path did not pass
+ * them when this was written; it does since December 2026, and polling was kept. Localhost uses the socket.
  */
 const WS: string | null = LOCAL
   ? `${typeof location !== 'undefined' && location.protocol === 'https:' ? 'wss' : 'ws'}://${typeof location !== 'undefined' ? location.host : '127.0.0.1:4200'}/ws`
