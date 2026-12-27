@@ -1,5 +1,6 @@
-import { spawn } from 'node:child_process';
-import { rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { copyFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -53,6 +54,25 @@ describe('making room for another program', () => {
       expect(isRunning('no-such-program-here')).toBe(false);
     } finally {
       child.kill();
+    }
+  });
+
+  // Linux cuts process names at 15 characters; the runner's Mac does not.
+  it.skipIf(process.platform !== 'darwin')('tells a long name from its beginning, and a name from an argument', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'eval-yield-'));
+    writeFileSync(join(dir, 'wait.c'), '#include <unistd.h>\nint main(void) { sleep(30); }');
+    execFileSync('cc', [join(dir, 'wait.c'), '-o', join(dir, 'StandInGame-Mac-Shipping')]);
+    copyFileSync(join(dir, 'StandInGame-Mac-Shipping'), join(dir, 'StandInReporter'));
+    const children = [spawn(join(dir, 'StandInGame-Mac-Shipping')), spawn(join(dir, 'StandInReporter'), ['StandInEditor', '/x/StandInEditor'])];
+    try {
+      await Promise.all(children.map((c) => once(c, 'spawn')));
+      expect(isRunning('StandInGame-Mac-Shipping')).toBe(true);
+      expect(isRunning('StandInReporter')).toBe(true);
+      expect(isRunning('StandInGame')).toBe(false);
+      expect(isRunning('StandInEditor')).toBe(false);
+    } finally {
+      children.forEach((c) => c.kill());
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 

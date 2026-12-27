@@ -7,7 +7,7 @@
  *   --label "text"        a name for the run
  *   --pause 10            seconds between cases, so other apps on the Mac get their turn at the model
  *   --yield-to file       stop before the next case while another program asks for the memory with this file (yield.ts)
- *   --yield-to-process x  stop before the next case while a program called x runs, such as a game
+ *   --yield-to-process x  stop before the next case while a program called exactly x runs, such as a game; may be repeated
  *   --resume file.json    carry on with a run that stopped; cases already done are kept
  *
  * It starts its own API (in memory, no database) and its own Eve on spare ports, one question at a time.
@@ -50,7 +50,7 @@ const { values: args } = parseArgs({
     label: { type: 'string', default: 'run' },
     pause: { type: 'string', default: '10' },
     'yield-to': { type: 'string' },
-    'yield-to-process': { type: 'string' },
+    'yield-to-process': { type: 'string', multiple: true, default: [] },
     resume: { type: 'string' },
   },
 });
@@ -211,10 +211,12 @@ const save = () => {
 };
 
 const yieldTo = args['yield-to'];
-const program = args['yield-to-process'];
 /** Why another program needs the Mac now, or null. */
-const askedToYield = () =>
-  yieldTo && memoryRequested(yieldTo) ? `another program asked for the memory (${yieldTo})` : program && isRunning(program) ? `${program} is running` : null;
+const askedToYield = () => {
+  if (yieldTo && memoryRequested(yieldTo)) return `another program asked for the memory (${yieldTo})`;
+  const program = args['yield-to-process'].find(isRunning);
+  return program ? `${program} is running` : null;
+};
 const notNow = askedToYield();
 if (notNow) throw new Error(`not started: ${notNow}`);
 

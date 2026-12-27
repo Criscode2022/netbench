@@ -13,7 +13,11 @@ export function memoryRequested(file: string, now = Date.now()): boolean {
   return modified !== undefined && now - modified < REQUEST_LASTS_MS;
 }
 
-/** Whether a program with exactly this name runs now. A Mac that cannot answer counts as yes, so nobody's game suffers. */
+/**
+ * Whether a program with exactly this name runs now. Its arguments do not count: a crash reporter left behind by a game
+ * carries the game's name there. A Mac that cannot answer counts as yes, so nobody's
+ * game suffers.
+ */
 export function isRunning(program: string): boolean {
   try {
     execFileSync('pgrep', ['-x', program], { stdio: 'ignore' });
