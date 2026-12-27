@@ -2,7 +2,7 @@
 
 Read this file before changing code. It is the continuation brief for another coding agent: product rules, architecture, how to run and deploy, UI modes, Eve, tests, recent work, and what not to break.
 
-Last updated: 2026-12-23 (sessions found only by their exact id, saved labs keyed per account, sign-in limits; before that, on 2026-12-10: Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
+Last updated: 2026-12-27 (Eve judged by outcome with `npm run evals`, builds labs herself, asks before destructive changes; before that, on 2026-12-23: sessions found only by their exact id, saved labs keyed per account, sign-in limits; before that, on 2026-12-10: Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
 
 ---
 

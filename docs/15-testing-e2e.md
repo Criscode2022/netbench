@@ -85,15 +85,7 @@ Para ver cuánto cambia la vara de medir, el 24 de diciembre la misma Eve, ya ar
 
 **Qué se vio.** «Build a dual-stack office…» aprobó 1 de 3 intentos en la primera medida. En el tercero, Eve tardó más de cinco minutos y el tiempo se acabó.
 
-**Qué pasó.** Eve no construía: se lo encargaba a un ayudante, `builder`, con un mensaje escrito por el modelo. El ayudante no ve la conversación, solo ese mensaje. El identificador del laboratorio tenía que viajar copiado a mano en él, y a veces no iba. Entonces el ayudante ponía uno inventado, la API respondía «lab session not found», y a los cuatro minutos devolvía un plan sin construir. Eve comprobaba que la sesión seguía viva y volvía a escribir el laboratorio entero:
-
-```
- 40 s  Eve encarga el laboratorio a builder
-237 s  builder: «the labSessionId I was given is stale (HTTP 404)»
-244 s  Eve llama a api_status: «session is live»
-326 s  Eve llama a build_lab ella misma, y funciona
-360 s  se acaba el tiempo antes de que lo cuente
-```
+**Qué pasó.** Eve no construía: se lo encargaba a un ayudante, `builder`, con un mensaje escrito por el modelo. El ayudante no ve la conversación, solo ese mensaje. El identificador del laboratorio tenía que viajar copiado a mano en él, y a veces no iba. Entonces el ayudante ponía uno inventado, la API respondía «lab session not found», y a los cuatro minutos devolvía un plan sin construir. Eve comprobaba entonces que la sesión seguía viva y volvía a escribir el laboratorio entero, esta vez ella misma y bien, pero ya iban 326 segundos: a los 360 se acabó el tiempo sin que hubiera contestado.
 
 En esa medida aparecieron cuatro identificadores inventados distintos. Como el ayudante tampoco conocía bien los puertos, varios laboratorios pedían un `Gi0/24` en un switch de ocho.
 

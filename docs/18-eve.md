@@ -36,7 +36,7 @@ Cada mensaje de la web lleva delante un bloque `[NetBench context]` con la topol
 | `explainer` | Solo lee. Un veredicto de una o dos frases, la ruta o la configuración que lo prueba, y el siguiente comando que escribir |
 | `fixer` | Lee el contexto, corre `run_check` y `get_path` del par que falla, aplica el cambio más pequeño y vuelve a comprobar |
 
-Construir lo hace Eve misma, con la habilidad `build-lab`. Hasta el 24 de diciembre de 2026 lo hacía un tercer subagente, `builder`, que a veces perdía el identificador del laboratorio ([la historia](./15-testing-e2e.md#un-fallo-de-verdad-el-ayudante-que-perdió-el-laboratorio)).
+Construir lo hace Eve misma, con la habilidad `build-lab`. Hasta el 27 de diciembre de 2026 lo hacía un tercer subagente, `builder`, que a veces perdía el identificador del laboratorio ([la historia](./15-testing-e2e.md#un-fallo-de-verdad-el-ayudante-que-perdió-el-laboratorio)).
 
 Las 8 habilidades (`agent/skills/`) son notas en Markdown que Eve carga según el tema: cómo construir un laboratorio, cómo hablar, el perfil del alumno, IPv4 e IPv6, VLAN, OSPF área 0, Wi-Fi con PSK y cortafuegos con ACL.
 
@@ -44,7 +44,7 @@ Las 8 habilidades (`agent/skills/`) son notas en Markdown que Eve carga según e
 
 1. Antes de cada cambio, la herramienta pide a la API un `confirmToken` para ese propósito (`POST /api/eve/tools/confirm`). Nunca acepta uno que diga el modelo.
 2. Manda el cambio con el token y una `idempotencyKey` nueva. Si la llamada se corta y se repite, la API devuelve la primera respuesta en vez de aplicar dos veces.
-3. La aprobación humana es configurable con `EVE_APPROVAL`: `dangerous` (por defecto; pide permiso para reemplazar el laboratorio, borrar equipos, quitar más de dos cables o apagar un puerto), `auto` (nunca), `once` o `always`. En la web, el interruptor **Auto-approve** del cajón está encendido de entrada y responde que sí por el usuario; al apagarlo, la pregunta llega a la persona. Hasta el 24 de diciembre de 2026 el valor por defecto era `auto` y apagar el interruptor no servía de nada: Eve no preguntaba.
+3. La aprobación humana es configurable con `EVE_APPROVAL`: `dangerous` (por defecto; pide permiso para reemplazar el laboratorio, borrar equipos, quitar más de dos cables o apagar un puerto), `auto` (nunca), `once` o `always`. En la web, el interruptor **Auto-approve** del cajón está encendido de entrada y responde que sí por el usuario; al apagarlo, la pregunta llega a la persona. Hasta el 27 de diciembre de 2026 el valor por defecto era `auto` y apagar el interruptor no servía de nada: Eve no preguntaba.
 4. Antes de llamar a la API, `guards.ts` descarta entradas que no tienen sentido: una `labId` de ejemplo, comandos vacíos o fuera de alcance, parches vacíos, cables mal escritos. Un error del modelo no cuesta un viaje a la red.
 
 ## Los modelos

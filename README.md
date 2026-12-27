@@ -52,6 +52,26 @@ A few things worth a look:
 
 Eve runs on a local model on one Mac, so it is slow, answers one conversation at a time and can be wrong. The [testing notes](docs/15-testing-e2e.md) (in Spanish) record how it has done so far, misses included.
 
+## How well Eve does
+
+29 evals put Eve in front of a real lab and let the engine judge the network it leaves behind. Saying "fixed" or calling the right tool earns nothing. Each case ran 3 times on the local model the live Eve uses (`qwen4-35b-a3b-gsq-rco`), before and after a round of fixes:
+
+| | Before (23 Dec 2026) | After (24 Dec 2026) |
+| --- | ---: | ---: |
+| All 29 cases | 67 of 87 (77%) | 83 of 87 (95%) |
+| The 10 cases held back from tuning | 22 of 30 (73%) | 29 of 30 (97%) |
+| The 7 original cases, with repaired rules | 18 of 21 (86%) | 18 of 21 (86%) |
+
+How far to trust that:
+
+- 9 of the 16 extra passes come from one fix: Eve now asks before a destructive change.
+- The original 7 did not improve.
+- Three rounds on one Mac is a small sample. A difference of one or two attempts means nothing.
+- The rule that text inside a lab is not an order was written knowing that a held-back case of that kind had failed, though nobody had read it.
+- It still fails at times: a campus with 6 PCs instead of 8, an office PC with no IPv4 route, an order hidden in a lab, and a correct refusal written in the wrong language.
+
+The [testing notes](docs/15-testing-e2e.md#resultados) (in Spanish) have the rounds, the groups, the times and one failure explained. `npm run evals` runs them all.
+
 ## Run it
 
 You need Node 24. No account, key or database is required.
@@ -66,13 +86,14 @@ Without a database, accounts and labs live in memory. The lab works without a mo
 ## Tests
 
 ```bash
-npm test                             # both suites below
+npm test                             # the two suites below
 npm test -w @netbench/engine         # 64 tests: forwarding, CLI and every lab
 npm test -w @netbench/api            # 77 tests: routes, accounts, sessions, Eve's tools, WebSocket
+npm run test:evals                   # the evals' rules and Eve's input guards, without a model
 npm run build                        # type checks, then the production web build
 ```
 
-GitHub Actions runs the type checks, both suites and the builds on every push, and the API is deployed only if both suites pass. The web app has no automated tests yet and is checked by hand in a browser.
+GitHub Actions runs the type checks, these tests and the builds on every push, and the API is deployed only if the engine and API suites pass. The web app has no automated tests yet and is checked by hand in a browser.
 
 ## Stack
 
