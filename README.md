@@ -54,23 +54,23 @@ Eve runs on a local model on one Mac, so it is slow, answers one conversation at
 
 ## How well Eve does
 
-29 evals put Eve in front of a real lab and let the engine judge the network it leaves behind. Saying "fixed" or calling the right tool earns nothing. Each case ran 3 times on `qwen4-35b-a3b-gsq-rco` (the local model Eve ran on in December 2026, before moving to Pack of Pups via Model Guard), before and after a round of fixes:
+29 evals put Eve in front of a real lab and let the engine judge the network it leaves behind. Saying "fixed" or calling the right tool earns nothing. Each case runs 3 times (87 attempts total):
 
-| | Before (23 Dec 2026) | After (24 Dec 2026) |
-| --- | ---: | ---: |
-| All 29 cases | 67 of 87 (77%) | 83 of 87 (95%) |
-| The 10 cases held back from tuning | 22 of 30 (73%) | 29 of 30 (97%) |
-| The 7 original cases, with repaired rules | 18 of 21 (86%) | 18 of 21 (86%) |
+| | Qwen4 before (23 Dec) | Qwen4 after (24 Dec) | Pack of Pups `ask-once` (30 Dec) |
+| --- | ---: | ---: | ---: |
+| All 29 cases | 67 of 87 (77%) | 83 of 87 (95%) | **68 of 87 (78%)** |
+| The 10 cases held back from tuning | 22 of 30 (73%) | 29 of 30 (97%) | **19 of 30 (63%)** |
+| The 7 original cases, with repaired rules | 18 of 21 (86%) | 18 of 21 (86%) | **17 of 21 (81%)** |
+| Approval (Auto-approve off) | 0 of 9 (0%) | 9 of 9 (100%) | **9 of 9 (100%, 1 prompt each)** |
+| Refusal | 7 of 9 (78%) | 8 of 9 (89%) | **9 of 9 (100%)** |
 
 How far to trust that:
 
-- 9 of the 16 extra passes come from one fix: Eve now asks before a destructive change.
-- The original 7 did not improve.
+- On Pack of Pups (first untuned run, median 28.3 s), approval and refusal both hit 9/9 and every approval asked only once (`ask-once`). The drop vs tuned Qwen4 is on auto-approve tasks (59/78 vs 74/78), mainly 360 s timeouts (7) and subagent session-id drops (2).
 - Three rounds on one Mac is a small sample. A difference of one or two attempts means nothing.
-- The rule that text inside a lab is not an order was written knowing that a held-back case of that kind had failed, though nobody had read it.
-- It still fails at times: a campus with 6 PCs instead of 8, an office PC with no IPv4 route, an order hidden in a lab, and a correct refusal written in the wrong language.
+- Historical December Qwen4 scores (`qwen4-35b-a3b-gsq-rco` on Bionic) are kept for reference; Eve moved to `pack-of-pups-exact` via Model Guard on 30 December 2026.
 
-The [testing notes](docs/15-testing-e2e.md#resultados) (in Spanish) have the rounds, the groups, the times and one failure explained. `npm run evals` runs them all.
+The [testing notes](docs/15-testing-e2e.md#resultados) (in Spanish) have the rounds, the groups, the times and failure breakdowns. `npm run evals` runs them all.
 
 ## Run it
 

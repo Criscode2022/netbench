@@ -75,7 +75,7 @@ Hasta el 20 de noviembre de 2026 Eve vivía en Vercel y usaba modelos en la nube
 
 ## Evals
 
-29 conversaciones con el modelo de verdad, juzgadas por el estado en que queda la red. El 24 de diciembre de 2026 aprobaron 83 de 87 intentos (95 %); en los 10 casos reservados, 29 de 30. Antes de arreglar a Eve eran 67 y 22. Ver [Testing · Eve y navegador](./15-testing-e2e.md#resultados).
+29 conversaciones con el modelo de verdad, juzgadas por el estado en que queda la red. El 30 de diciembre de 2026, en la primera medida con `pack-of-pups-exact` y `ask-once`, aprobaron **68 de 87 intentos (78 %)** (mediana 28,3 s; pedir permiso 9/9 preguntando una sola vez, negarse 9/9; 19 de 30 en los 10 casos reservados). En el histórico de diciembre con Qwen4 35B aprobaron 67 de 87 antes y 83 de 87 (95 %) después de ajustarla (29 de 30 en los reservados). Ver [Testing · Eve y navegador](./15-testing-e2e.md#resultados).
 
 ## Límites
 
