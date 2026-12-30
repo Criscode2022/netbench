@@ -22,6 +22,7 @@ import { parseArgs } from 'node:util';
 import { checkLabel } from './labels.ts';
 import { CASES, type EvalCase } from './cases.ts';
 import { ask, type Turn } from './eve-chat.ts';
+import { readModelInfo } from './model-check.ts';
 import { printable, summaries, type AttemptResult, type CaseResult, type RunPart, type RunReport } from './report.ts';
 import { judge, snapshot } from './score.ts';
 import { readMachine, watchMachine } from './watchdog.ts';
@@ -76,18 +77,14 @@ const freePort = () =>
 const git = (...a: string[]) => execFileSync('git', a, { cwd: repo, encoding: 'utf8' }).trim();
 
 async function modelInfo(): Promise<RunReport['model']> {
-  const server = (process.env['EVE_BIONIC_URL']?.trim() || 'http://127.0.0.1:1235/v1').replace(/\/+$/, '');
-  const { EVE_MODEL } = await import('../agent/lib/model.ts');
-  const id = EVE_MODEL.replace(/^bionic\//, '');
-  const r = await fetch(server.replace(/\/v1$/, '/api/v0/models'), { signal: AbortSignal.timeout(5000) });
-  const found = ((await r.json()) as { data: { id: string; state?: string; quantization?: string; loaded_context_length?: number }[] }).data.find((m) => m.id === id);
-  if (found?.state !== 'loaded') throw new Error(`${id} is not loaded at ${server}. Load it first: loading a second model would fill the Mac's memory.`);
-  return { id, quantization: found.quantization, contextTokens: found.loaded_context_length, server };
+  const { EVE_MODEL, MODEL_URL, contextWindowFor, parseModel } = await import('../agent/lib/model.ts');
+  const { modelId } = parseModel(EVE_MODEL);
+  return readModelInfo({ server: MODEL_URL, modelId, contextTokens: contextWindowFor(EVE_MODEL) });
 }
 
 /**
  * One question before the run. An idle model gives its GPU memory back, and the first question from any app locks
- * about 18 GB again and pushes other apps to swap once. The run, and its swap limit, start from a model that is awake.
+ * about 13 GB again and pushes other apps to swap once. The run, and its swap limit, start from a model that is awake.
  */
 async function wakeModel(model: RunReport['model'], signal: AbortSignal): Promise<void> {
   // As long as Eve's own first prompt (about 9,000 tokens), so the engine takes all the memory a question needs.
@@ -95,7 +92,12 @@ async function wakeModel(model: RunReport['model'], signal: AbortSignal): Promis
   const r = await fetch(`${model.server}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ model: model.id, messages: [{ role: 'user', content: warmUp }], max_tokens: 400 }),
+    body: JSON.stringify({
+      model: model.id,
+      messages: [{ role: 'user', content: warmUp }],
+      max_tokens: 512,
+      chat_template_kwargs: { enable_thinking: false },
+    }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(180_000)]),
   });
   if (!r.ok) throw new Error(`the model answered HTTP ${r.status} to a first question`);
@@ -171,7 +173,7 @@ const settings = Object.fromEntries(Object.entries(process.env).filter(([k, v]) 
 const date = new Date().toISOString();
 const resumed = args.resume ? (JSON.parse(readFileSync(args.resume, 'utf8')) as RunReport) : null;
 /** Files that carry a run and write its results, not what Eve does or how a case is judged. */
-const RUNNER_ONLY = ['run', 'eve-chat', 'yield', 'watchdog', 'report', 'report.test'].map((f) => `apps/eve-agent/evals/${f}.ts`);
+const RUNNER_ONLY = ['run', 'eve-chat', 'model-check', 'yield', 'watchdog', 'report', 'report.test'].map((f) => `apps/eve-agent/evals/${f}.ts`);
 if (resumed && resumed.commit !== commit) {
   const judged = git('diff', '--name-only', resumed.commit, commit).split('\n').filter((f) => f && !RUNNER_ONLY.includes(f) && !f.startsWith('apps/eve-agent/evals/results/'));
   if (judged.length) throw new Error(`--resume cannot join attempts from two agents. Changed since the run began: ${judged.join(', ')}`);
