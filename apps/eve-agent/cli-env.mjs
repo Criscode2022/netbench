@@ -1,7 +1,7 @@
 /**
  * Shared helpers for running Eve on this machine.
  * Production: the hosting platform on the M6 Mac, project `netbench-eve`, https://netbench-eve.cristiancode.dev.
- * Model: Bionic (:1235) on loopback, nothing else (no Ollama since 2026-12-10). See agent/lib/model.ts.
+ * Model: Model Guard (`http://127.0.0.1:18090/v1`, serving Pack of Pups (exact)) on loopback. See agent/lib/model.ts.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -37,11 +37,10 @@ export function loadEveEnv() {
   }
 }
 
-/** Whether Bionic answers. Eve still starts without it; its first step then says the local model is unavailable. */
+/** Whether Model Guard answers. Eve still starts without it; its first step then says the local model is unavailable. */
 export async function checkEngines() {
-  const engines = [
-    ['Bionic', (process.env.EVE_BIONIC_URL || 'http://127.0.0.1:1235/v1').replace(/\/+$/, '') + '/models'],
-  ];
+  const base = (process.env.EVE_MODEL_URL || process.env.EVE_BIONIC_URL || 'http://127.0.0.1:18090/v1').replace(/\/+$/, '');
+  const engines = [['Model Guard', `${base}/models`]];
   for (const [name, url] of engines) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(2000) });

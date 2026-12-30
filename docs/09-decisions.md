@@ -30,9 +30,9 @@ Eve es un modelo de lenguaje, y un modelo puede equivocarse o ser engañado. Sus
 
 ## Modelos locales, aunque sean más lentos
 
-Eve usó modelos en la nube por el AI Gateway de Vercel hasta noviembre de 2026. Ese camino dependía de un plan gratuito que cambia sin avisar (el 18 de noviembre los seis modelos de la cadena salieron de él y Eve dejó de responder) y de una cuenta de Vercel. Ahora Eve usa un motor local del mismo Mac, Bionic (hasta el 10 de diciembre de 2026 también Ollama, de respaldo; se quitó porque su modelo cargado junto a Qwen4 hacía que el Mac tirara de swap): no cuesta nada, ningún mensaje sale del Mac y no hay cuenta que mantener.
+Eve usó modelos en la nube por el AI Gateway de Vercel hasta noviembre de 2026. Ese camino dependía de un plan gratuito que cambia sin avisar (el 18 de noviembre los seis modelos de la cadena salieron de él y Eve dejó de responder) y de una cuenta de Vercel. Ahora Eve usa un motor local del mismo Mac detrás de Model Guard (`http://127.0.0.1:18090/v1`, desde el 30 de diciembre de 2026 con Pack of Pups en `llama-server`; antes Bionic con Qwen4 35B A3B, y hasta el 10 de diciembre de 2026 también Ollama de respaldo, retirado porque hacía que el Mac tirara de swap): no cuesta nada, ningún mensaje sale del Mac y no hay cuenta que mantener.
 
-El precio es la calidad y el tiempo. Un modelo local tarda más y acierta menos que uno grande en la nube (con el 9B que hubo hasta el 9 de diciembre de 2026, un par de minutos por arreglo de varios pasos; desde entonces es Qwen4 35B A3B), y el Mac atiende una conversación a la vez. Para una demo de portafolio se aceptó; si hiciera falta velocidad, `EVE_MODEL` y `EVE_FALLBACK_MODELS` permiten otra cadena sin tocar código. Ver [Eve](./18-eve.md#los-modelos).
+El precio es la calidad y el tiempo. Un modelo local tarda más y acierta menos que uno grande en la nube (con el 9B que hubo hasta el 9 de diciembre de 2026, un par de minutos por arreglo de varios pasos; del 9 al 30 de diciembre fue Qwen4 35B A3B; desde el 30 de diciembre es Pack of Pups), y el Mac atiende una conversación a la vez. Para una demo de portafolio se aceptó; si hiciera falta otro modelo, `EVE_MODEL`, `EVE_MODEL_URL` y `EVE_FALLBACK_MODELS` permiten cambiar sin tocar código. Ver [Eve](./18-eve.md#los-modelos).
 
 ## Un proyecto por pieza, del mismo repositorio
 

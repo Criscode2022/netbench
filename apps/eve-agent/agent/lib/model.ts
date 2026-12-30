@@ -5,49 +5,58 @@ import { Agent, fetch as undiciFetch } from 'undici';
 import { modelState, processHint } from './model-state.ts';
 
 /**
- * Model selection for Eve and her subagents: Bionic only (LM Studio's app, OpenAI-compatible on :1235), on the Mac
- * that runs Eve. Nothing goes to a cloud provider, and since 2026-12-10 nothing goes to Ollama either: the owner moved
- * every app on the Mac to Bionic, because Ollama's 9B loading next to Bionic's Qwen4 made the Mac swap.
+ * Model selection for Eve and her subagents: local model through Model Guard (OpenAI-compatible proxy on
+ * `127.0.0.1:18090/v1`), on the Mac that runs Eve. Nothing goes to a cloud provider, and since 2026-12-10 nothing goes
+ * to Ollama either.
  *
- * When Bionic is down or hung, a model call fails within seconds with "The local model is unavailable …" (see
- * `bionicFetch`) instead of waiting; the drawer shows that message after its re-sends. When Bionic's shared context
- * is full, it is busy or its engine errors, the call is retried once and then fails with a plain explanation.
+ * Since 2026-12-30 the default model is Pack of Pups (exact) (`pack-of-pups-exact`), kept locked and always loaded on
+ * Model Guard's `llama-server` (`:18092`, 32,768 context, `--jinja` JSON tool calls, `--reasoning on`, `-np 1`
+ * sequential queuing). It replaced Qwen4 35B A3B on Bionic (`:1235`).
  *
- * Entries are `bionic/<model id>` (a bare id means the same). EVE_FALLBACK_MODELS can list other Bionic models; the
- * hook in lib/model-fallback-hook.ts then moves a session to the next one when a step fails, and back to the primary
- * after EVE_MODEL_RECOVER_MS. `ollama/…` entries are ignored with a warning.
+ * When Model Guard or the local engine is down or hung, a model call fails within seconds with "The local model is
+ * unavailable …" (see `modelGuardFetch`) instead of waiting; the drawer shows that message after its re-sends. When the
+ * context is full, the engine is busy or errors, the call is retried once and then fails with a plain explanation.
  *
- * Overrides: EVE_MODEL (primary), EVE_FALLBACK_MODELS (comma list), EVE_BIONIC_URL, EVE_CONTEXT_TOKENS (cap),
- * EVE_MODEL_RECOVER_MINUTES, EVE_MODEL_TIMEOUT_MS.
+ * Entries are bare model ids (such as `pack-of-pups-exact`); legacy `bionic/<id>` or `local/<id>` prefixes are stripped
+ * so old env overrides keep working. EVE_FALLBACK_MODELS can list other local models served by Model Guard; the hook in
+ * lib/model-fallback-hook.ts then moves a session to the next one when a step fails, and back to the primary after
+ * EVE_MODEL_RECOVER_MS. `ollama/…` entries are ignored with a warning.
+ *
+ * Overrides: EVE_MODEL (primary), EVE_FALLBACK_MODELS (comma list), EVE_MODEL_URL (legacy alias: EVE_BIONIC_URL),
+ * EVE_CONTEXT_TOKENS (cap), EVE_MODEL_RECOVER_MINUTES, EVE_MODEL_TIMEOUT_MS.
  */
 
 /**
- * Qwen4 35B A3B: Bionic keeps it loaded on the GPU all the time, about 44 tokens/s, reasoning in `reasoning_content`
- * and JSON tool calls. It replaced Qwen3.8 9B on 2026-12-09.
+ * Pack of Pups (exact): locked always loaded via Model Guard (`llama-server` on :18092), 32,768 context, OpenAI JSON
+ * tool calls (`--jinja`), reasoning enabled (`--reasoning on`). Replaced Qwen4 35B A3B on 2026-12-30.
  */
-const DEFAULT_MODEL = 'bionic/qwen4-35b-a3b-gsq-rco';
+const DEFAULT_MODEL = 'pack-of-pups-exact';
 
 /**
- * Context windows (tokens) Eve assumes per model; compaction starts at 80 % of it. Bionic serves Qwen4 with one
- * 65,536-token pool shared by every request at once (4 slots, unified KV cache), and OpenCode alone often uses about
- * 50k of it. At 65,536 Eve would let one conversation grow to about 52k before compacting and overflow that pool, so
- * Eve stays at 32,768 (compaction at about 26k; the first prompt is about 9,300).
+ * Context windows (tokens) Eve assumes per model; compaction starts at 80 % of it. Pack of Pups runs with `-c 32768`,
+ * so Eve compacts at ~26k tokens (the first prompt is about 9,300 tokens).
  */
 const CONTEXT_WINDOW: Record<string, number> = {
-  'bionic/qwen4-35b-a3b-gsq-rco': 32_768,
+  'pack-of-pups-exact': 32_768,
+  'qwen4-35b-a3b-gsq-rco': 32_768,
 };
 
-const BIONIC_URL = (process.env.EVE_BIONIC_URL?.trim() || 'http://127.0.0.1:1235/v1').replace(/\/+$/, '');
+export const MODEL_URL = (
+  process.env.EVE_MODEL_URL?.trim() ||
+  process.env.EVE_BIONIC_URL?.trim() ||
+  'http://127.0.0.1:18090/v1'
+).replace(/\/+$/, '');
 
 /**
- * Bionic runs 4 requests at once and queues the rest, so a step can wait for its first byte while other apps' turns
- * run. Node's fetch would give up after 5 minutes without headers; this waits EVE_MODEL_TIMEOUT_MS (default 5
- * minutes) for headers and between streamed chunks. A refused connection fails within 5 seconds.
+ * Model Guard runs Pack of Pups with `-np 1` (sequential queuing, 600 s proxy timeout), so a step can wait for its
+ * first byte while another request finishes. Node's fetch would give up after 5 minutes without headers; this waits
+ * EVE_MODEL_TIMEOUT_MS (default 5 minutes) for headers and between streamed chunks. A refused connection fails within
+ * 5 seconds.
  */
 const MODEL_TIMEOUT_MS = Math.max(60_000, Number(process.env.EVE_MODEL_TIMEOUT_MS) || 5 * 60_000);
 const dispatcher = new Agent({ headersTimeout: MODEL_TIMEOUT_MS, bodyTimeout: MODEL_TIMEOUT_MS, connectTimeout: 5_000 });
 
-/** Start of every "Bionic cannot answer" error, so the drawer and the logs show one plain sentence. */
+/** Start of every "local model cannot answer" error, so the drawer and the logs show one plain sentence. */
 export const MODEL_UNAVAILABLE = 'The local model is unavailable';
 
 /** How long a successful probe of `GET /models` is trusted before the next model call probes again. */
@@ -55,13 +64,13 @@ const PROBE_TTL_MS = 10_000;
 const PROBE_TIMEOUT_MS = 5_000;
 let probedOkAt = 0;
 
-/** null when Bionic answers `GET /models` within 5 s; otherwise why not. A hung Bionic fails here, not after minutes. */
-async function probeBionic(): Promise<string | null> {
+/** null when Model Guard answers `GET /v1/models` within 5 s; otherwise why not. A hung server fails here, not after minutes. */
+async function probeModelServer(): Promise<string | null> {
   if (Date.now() - probedOkAt < PROBE_TTL_MS) return null;
   try {
-    const r = await undiciFetch(`${BIONIC_URL}/models`, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+    const r = await undiciFetch(`${MODEL_URL}/models`, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
     await r.body?.cancel();
-    if (!r.ok) return `HTTP ${r.status} from ${BIONIC_URL}/models`;
+    if (!r.ok) return `HTTP ${r.status} from ${MODEL_URL}/models`;
     probedOkAt = Date.now();
     return null;
   } catch (err) {
@@ -72,18 +81,18 @@ async function probeBionic(): Promise<string | null> {
 function describeFailure(err: unknown, timeoutMs: number): string {
   const e = err as { name?: string; code?: string; message?: string; cause?: { code?: string; message?: string } };
   const code = e?.cause?.code || e?.code || '';
-  if (e?.name === 'TimeoutError' || /TIMEOUT/.test(code)) return `no answer from ${BIONIC_URL} within ${Math.round(timeoutMs / 1000)} s`;
-  if (code === 'ECONNREFUSED') return `nothing is listening at ${BIONIC_URL}`;
-  return `${code || e?.name || 'error'} at ${BIONIC_URL}: ${(e?.cause?.message || e?.message || String(err)).slice(0, 160)}`;
+  if (e?.name === 'TimeoutError' || /TIMEOUT/.test(code)) return `no answer from ${MODEL_URL} within ${Math.round(timeoutMs / 1000)} s`;
+  if (code === 'ECONNREFUSED') return `nothing is listening at ${MODEL_URL}`;
+  return `${code || e?.name || 'error'} at ${MODEL_URL}: ${(e?.cause?.message || e?.message || String(err)).slice(0, 160)}`;
 }
 
 const unavailable = (why: string) =>
-  new Error(`${MODEL_UNAVAILABLE} (Bionic: ${why}). Eve runs only on this Mac's local model; try again once Bionic answers.`);
+  new Error(`${MODEL_UNAVAILABLE} (Model Guard: ${why}). Eve runs only on this Mac's local model; try again once Model Guard answers.`);
 
-/** Bionic's answer when its shared context pool is full or every slot is taken. Worth one retry. */
-const CONTEXT_FULL_RE = /context (size|length|window)[^.]*exceed|exceed[^.]*context|context size has been exceeded/i;
-const BUSY_RE = /busy|overloaded|no (free|available) slot|too many requests|model is (still )?loading/i;
-/** Bionic's engine itself failed (on 2026-12-10 it answered every request 400 "Compute error" for a while). */
+/** Local engine's answer when the context window is full or the slot is busy/loading. Worth one retry. */
+const CONTEXT_FULL_RE = /context (size|length|window)[^.]*exceed|exceed[^.]*context|context size has been exceeded|exceeds the available context/i;
+const BUSY_RE = /busy|overloaded|no (free|available) slot|too many requests|model is (still )?loading|loading model/i;
+/** Local engine itself failed. */
 const ENGINE_ERROR_RE = /compute error|engine protocol|channel error|server_error|not loaded|failed to load/i;
 const RETRY_DELAY_MS = 3_000;
 
@@ -91,12 +100,12 @@ const isAbort = (err: unknown, init?: RequestInit) =>
   Boolean(init?.signal?.aborted) || (err as { name?: string })?.name === 'AbortError';
 
 /**
- * fetch for every model call: probe Bionic first, turn a connection failure or timeout into MODEL_UNAVAILABLE, and
- * retry once (after 3 s) when Bionic answers 400/429/5xx because its shared context is full, it is busy or its engine
+ * fetch for every model call: probe Model Guard first, turn a connection failure or timeout into MODEL_UNAVAILABLE, and
+ * retry once (after 3 s) when the local server answers 400/429/5xx because context is full, it is busy or its engine
  * failed.
  */
-async function bionicFetch(input: Parameters<typeof undiciFetch>[0], init?: Parameters<typeof undiciFetch>[1]) {
-  const down = await probeBionic();
+async function modelGuardFetch(input: Parameters<typeof undiciFetch>[0], init?: Parameters<typeof undiciFetch>[1]) {
+  const down = await probeModelServer();
   if (down) throw unavailable(down);
   for (let attempt = 1; ; attempt++) {
     let res: Awaited<ReturnType<typeof undiciFetch>>;
@@ -115,7 +124,7 @@ async function bionicFetch(input: Parameters<typeof undiciFetch>[0], init?: Para
     if (!full && !busy && !broken) return res;
     const kind = full ? 'context full' : busy ? 'busy' : 'engine error';
     if (attempt === 1) {
-      console.warn(`[eve] Bionic answered ${res.status} (${kind}); retrying once in ${RETRY_DELAY_MS / 1000} s`);
+      console.warn(`[eve] local model server answered ${res.status} (${kind}); retrying once in ${RETRY_DELAY_MS / 1000} s`);
       await res.body?.cancel().catch(() => {});
       await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
       continue;
@@ -126,13 +135,13 @@ async function bionicFetch(input: Parameters<typeof undiciFetch>[0], init?: Para
     }
     throw new Error(
       full
-        ? `${MODEL_UNAVAILABLE} right now: Bionic's context is full (its 64K pool is shared with other apps on this Mac). Try again in a minute, or start a new chat if this one is long.`
-        : `${MODEL_UNAVAILABLE} right now: Bionic is busy with other requests (HTTP ${res.status}). Try again in a minute.`,
+        ? `${MODEL_UNAVAILABLE} right now: the local model's 32K context is full. Start a new chat if this one is long, or try again in a minute.`
+        : `${MODEL_UNAVAILABLE} right now: the local model is busy with another request (HTTP ${res.status}). Try again in a minute.`,
     );
   }
 }
 
-const localFetch = bionicFetch as unknown as typeof fetch;
+const localFetch = modelGuardFetch as unknown as typeof fetch;
 
 const list = (raw: string | undefined) =>
   (raw ?? '')
@@ -140,17 +149,17 @@ const list = (raw: string | undefined) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** `ollama/…` entries from an old configuration are dropped: Eve runs on Bionic only. */
-const bionicOnly = (entries: string[]) =>
+/** `ollama/…` entries from an old configuration are dropped: Ollama was retired on 2026-12-10. */
+const localOnly = (entries: string[]) =>
   entries.filter((entry) => {
     if (!/^ollama\//i.test(entry)) return true;
-    console.warn(`[eve] ignoring model ${entry}: Eve runs on Bionic only (no Ollama since 2026-12-10)`);
+    console.warn(`[eve] ignoring model ${entry}: Eve runs on Model Guard only (no Ollama since 2026-12-10)`);
     return false;
   });
 
-export const EVE_MODEL = bionicOnly([process.env.EVE_MODEL?.trim() || ''])[0] || DEFAULT_MODEL;
+export const EVE_MODEL = localOnly([process.env.EVE_MODEL?.trim() || ''])[0] || DEFAULT_MODEL;
 
-const fallbacks = bionicOnly(list(process.env.EVE_FALLBACK_MODELS));
+const fallbacks = localOnly(list(process.env.EVE_FALLBACK_MODELS));
 
 /** Primary first, then fallbacks, no duplicates. Never empty. */
 export const MODEL_CHAIN: readonly string[] = [...new Set([EVE_MODEL, ...fallbacks])];
@@ -161,21 +170,25 @@ export const EVE_CONTEXT_TOKENS = Math.max(16_000, Number(process.env.EVE_CONTEX
 /** After this long on a fallback model, the session tries the primary again. */
 export const EVE_MODEL_RECOVER_MS = Math.max(1, Number(process.env.EVE_MODEL_RECOVER_MINUTES) || 15) * 60_000;
 
-export const contextWindowFor = (model: string): number => Math.min(CONTEXT_WINDOW[model] ?? EVE_CONTEXT_TOKENS, EVE_CONTEXT_TOKENS);
+export const contextWindowFor = (model: string): number => {
+  const { modelId } = parseModel(model);
+  return Math.min(CONTEXT_WINDOW[modelId] ?? CONTEXT_WINDOW[model] ?? EVE_CONTEXT_TOKENS, EVE_CONTEXT_TOKENS);
+};
 
 export const clampIndex = (i: number): number => (Number.isFinite(i) && i > 0 ? Math.min(Math.trunc(i), MODEL_CHAIN.length - 1) : 0);
 
-/** `bionic/qwen…` → engine and model id. A bare id is a Bionic model too. */
-export function parseModel(entry: string): { engine: 'bionic'; modelId: string } {
-  return { engine: 'bionic', modelId: entry.startsWith('bionic/') ? entry.slice('bionic/'.length) : entry };
+/** `pack-of-pups-exact` (or legacy `bionic/…`, `local/…`, `model-guard/…`) → engine and model id. */
+export function parseModel(entry: string): { engine: 'local'; modelId: string } {
+  return { engine: 'local', modelId: entry.replace(/^(?:local|model-guard|bionic)\//i, '') };
 }
 
-let bionic: ReturnType<typeof createOpenAICompatible> | undefined;
+let localProvider: ReturnType<typeof createOpenAICompatible> | undefined;
 
 function provider() {
-  // Bionic listens on loopback and accepts any key. includeUsage asks for token counts in the stream.
-  bionic ??= createOpenAICompatible({ name: 'bionic', baseURL: BIONIC_URL, includeUsage: true, fetch: localFetch });
-  return bionic;
+  // Model Guard listens on loopback and needs no API key or X-Model-Guard header on /v1/*.
+  // includeUsage asks for token counts in the stream.
+  localProvider ??= createOpenAICompatible({ name: 'local', baseURL: MODEL_URL, includeUsage: true, fetch: localFetch });
+  return localProvider;
 }
 
 /**

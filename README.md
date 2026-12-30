@@ -30,7 +30,7 @@ Browser (Angular 22)
 apps/api   NestJS, one engine   ◄────  apps/eve-agent   Eve and two subagents
     │      per session          tools     │
     ▼                                     ▼
-packages/engine                        Bionic (local model)
+packages/engine                        Model Guard (Pack of Pups)
 discrete-event simulator
 
 Postgres (optional): accounts and saved labs
@@ -54,7 +54,7 @@ Eve runs on a local model on one Mac, so it is slow, answers one conversation at
 
 ## How well Eve does
 
-29 evals put Eve in front of a real lab and let the engine judge the network it leaves behind. Saying "fixed" or calling the right tool earns nothing. Each case ran 3 times on the local model the live Eve uses (`qwen4-35b-a3b-gsq-rco`), before and after a round of fixes:
+29 evals put Eve in front of a real lab and let the engine judge the network it leaves behind. Saying "fixed" or calling the right tool earns nothing. Each case ran 3 times on `qwen4-35b-a3b-gsq-rco` (the local model Eve ran on in December 2026, before moving to Pack of Pups via Model Guard), before and after a round of fixes:
 
 | | Before (23 Dec 2026) | After (24 Dec 2026) |
 | --- | ---: | ---: |
@@ -81,7 +81,7 @@ npm ci
 npm run dev        # web on http://localhost:4200, API on :3001, Eve on :4010
 ```
 
-Without a database, accounts and labs live in memory. The lab works without a model too; only Eve needs one. It expects [Bionic](https://lmstudio.ai), LM Studio's app, on `127.0.0.1:1235` serving `qwen4-35b-a3b-gsq-rco`. To use another address or model there, copy `.env.example` to `.env` and set `EVE_BIONIC_URL` and `EVE_MODEL`.
+Without a database, accounts and labs live in memory. The lab works without a model too; only Eve needs one. By default it talks to Model Guard's OpenAI-compatible proxy on `127.0.0.1:18090/v1` serving `pack-of-pups-exact` (Pack of Pups, exact). To use another local address or model, copy `.env.example` to `.env` and set `EVE_MODEL_URL` and `EVE_MODEL`.
 
 ## Tests
 
@@ -97,7 +97,7 @@ GitHub Actions runs the type checks, these tests and the builds on every push, a
 
 ## Stack
 
-TypeScript · Angular 22 (zoneless, signals) · NestJS 11 · [eve](https://www.npmjs.com/package/eve) · Bionic · Postgres on Neon · Tailwind CSS 4 · Vitest
+TypeScript · Angular 22 (zoneless, signals) · NestJS 11 · [eve](https://www.npmjs.com/package/eve) · Pack of Pups (Model Guard) · Postgres on Neon · Tailwind CSS 4 · Vitest
 
 ## Documentation
 

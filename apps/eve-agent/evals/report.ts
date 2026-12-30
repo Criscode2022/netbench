@@ -55,7 +55,7 @@ export interface RunReport {
   /** Files that differed from the commit. Empty in a run worth comparing. */
   uncommitted: string[];
   eveVersion: string;
-  model: { id: string; quantization?: string; contextTokens?: number; server: string };
+  model: { id: string; provider?: string; quantization?: string; contextTokens?: number; server: string };
   settings: Record<string, string>;
   rounds: number;
   /** Why the run ended early, or null. */

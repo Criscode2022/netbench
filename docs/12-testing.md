@@ -22,7 +22,7 @@ npm test -w @netbench/api         # 77, la aplicación Nest en memoria
 npm run build -w @netbench/engine # tsc --noEmit
 npm run build -w @netbench/api    # tsc --noEmit
 npm run test:evals                # las reglas de los evals y las guardas de Eve, sin modelo
-npm run evals                     # los evals de Eve, con Bionic; tardan unas horas
+npm run evals                     # los evals de Eve, con el modelo local; tardan unas horas
 ```
 
 ## Convenciones

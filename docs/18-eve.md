@@ -54,15 +54,16 @@ Ningún mensaje sale del Mac: eve llama a un motor local por su API compatible c
 
 | Motor | Modelo | Contexto que Eve usa |
 | --- | --- | --- |
-| Bionic (la app de LM Studio), `127.0.0.1:1235` | `qwen4-35b-a3b-gsq-rco` (Qwen4 35B A3B) | 32.768 tokens |
+| Model Guard (`127.0.0.1:18090/v1`, sobre `llama-server` `:18092`) | `pack-of-pups-exact` (Pack of Pups, exact) | 32.768 tokens |
 
-- **Por qué Qwen4 en Bionic.** Está siempre cargado en la GPU, responde a unos 44 tokens/s, deja el razonamiento en `reasoning_content` y hace llamadas a herramientas en JSON.
+- **Por qué Pack of Pups en Model Guard.** Desde el 30 de diciembre de 2026 es el modelo fijo siempre cargado en el Mac (~13 GB), con razonamiento activado (`reasoning_content`), llamadas a herramientas en JSON (`--jinja`) y contexto de 32.768 tokens. Model Guard enruta las peticiones locales sin cargar dos modelos grandes a la vez.
+- **Antes, Qwen4 35B A3B en Bionic.** Del 9 al 30 de diciembre de 2026 Eve usó `qwen4-35b-a3b-gsq-rco` en Bionic (`127.0.0.1:1235`, ~44 tokens/s); con ese modelo se midieron los evals de diciembre (67/87 y 83/87).
 - **Antes, Qwen3.8 9B.** Hasta el 9 de diciembre de 2026 el principal era `qwen3.8-9b-heretic-uncensored-mtplx` (65.536 tokens). El dueño lo retiró ese día y se cambió a Qwen4.
-- **Sin Ollama desde el 10 de diciembre de 2026.** Hasta entonces el respaldo era `netbench-eve` en Ollama (`qwen3.5:9b-mlx` con 32.768 tokens). Al cargarse, sus 9 GB se sumaban a Qwen4, que ya llena la GPU, y el Mac tiraba de swap; el dueño pasó todas las apps del Mac a Bionic.
-- **Por qué 32.768 y no 65.536.** Bionic tiene un solo contexto de 65.536 tokens repartido entre todas las peticiones a la vez (4 huecos), y OpenCode suele usar unos 50.000. Eve compacta la conversación al 80 % de su ventana: con 65.536 llegaría a unos 52.000 tokens y no cabría junto a OpenCode. Con 32.768 compacta hacia los 26.000; el primer mensaje tiene unos 9.300.
-- **Si Bionic no puede.** Antes de cada llamada Eve pregunta a Bionic por sus modelos (5 segundos como mucho). Si no responde, está parado o colgado, el paso falla enseguida con «The local model is unavailable (Bionic: …)», en vez de esperar minutos. Si Bionic responde que el contexto está lleno, que está ocupado o que su motor falló («Compute error»), Eve lo intenta una vez más a los 3 segundos y después da un error claro. La web reintenta el turno tres veces y luego enseña ese mensaje.
-- **Esperas.** Una llamada espera hasta 5 minutos el primer byte y entre trozos (`EVE_MODEL_TIMEOUT_MS`), porque Bionic atiende 4 peticiones a la vez y pone en cola las demás.
-- `EVE_MODEL`, `EVE_BIONIC_URL` y `EVE_FALLBACK_MODELS` (otros modelos de Bionic; vacío por defecto) cambian el modelo sin tocar código. Una entrada `ollama/…` se ignora con un aviso.
+- **Sin Ollama desde el 10 de diciembre de 2026.** Hasta entonces el respaldo era `netbench-eve` en Ollama (`qwen3.5:9b-mlx` con 32.768 tokens). Al cargarse, sus 9 GB se sumaban a Qwen4, que ya llena la GPU, y el Mac tiraba de swap; el dueño retiró Ollama.
+- **Contexto de 32.768 tokens.** Pack of Pups corre con `-c 32768`. Eve compacta la conversación al 80 % de su ventana (~26.000 tokens); el primer mensaje tiene unos 9.300.
+- **Si el servidor local no puede.** Antes de cada llamada Eve pregunta a Model Guard por sus modelos (`GET /v1/models`, 5 segundos como mucho). Si no responde, está parado o colgado, el paso falla enseguida con «The local model is unavailable (Model Guard: …)», en vez de esperar minutos. Si responde que el contexto está lleno, que está ocupado o que su motor falló, Eve lo intenta una vez más a los 3 segundos y después da un error claro. La web reintenta el turno tres veces y luego enseña ese mensaje.
+- **Esperas.** Una llamada espera hasta 5 minutos el primer byte y entre trozos (`EVE_MODEL_TIMEOUT_MS`), porque `llama-server` corre con `-np 1` y pone en cola las peticiones de otras apps del Mac de una en una.
+- `EVE_MODEL`, `EVE_MODEL_URL` (alias antiguo `EVE_BIONIC_URL`) y `EVE_FALLBACK_MODELS` (vacío por defecto) cambian el modelo sin tocar código. Una entrada `ollama/…` se ignora con un aviso.
 
 Hasta el 20 de noviembre de 2026 Eve vivía en Vercel y usaba modelos en la nube por el AI Gateway. El 18 de noviembre dejó de responder porque los seis modelos de su cadena habían salido del plan gratuito; dos días después pasó a modelos locales.
 
@@ -79,9 +80,9 @@ Hasta el 20 de noviembre de 2026 Eve vivía en Vercel y usaba modelos en la nube
 ## Límites
 
 - El cajón entiende negrita, código y bloques de código (`eve-markdown.ts`, que escapa todo antes); una tabla o un título saldrían como texto, así que las instrucciones de Eve le piden no usarlos.
-- **Es lento.** Un arreglo de varios pasos tardaba unos dos minutos y medio con el 9B local (medido el 19 de noviembre: nueve pasos, de 12.000 a 21.000 tokens de entrada cada uno), frente a unos segundos con los modelos en la nube de antes; con Qwen4 35B A3B (desde el 9 de diciembre) un arreglo tarda 38 segundos de mediana y construir un laboratorio, 40 (medido el 24 de diciembre). El primer paso es el más lento, porque el motor procesa todo el contexto.
+- **Es lento.** Un arreglo de varios pasos tardaba unos dos minutos y medio con el 9B local (medido el 19 de noviembre: nueve pasos, de 12.000 a 21.000 tokens de entrada cada uno), frente a unos segundos con los modelos en la nube de antes; con Qwen4 35B A3B (medido el 24 de diciembre) un arreglo tardaba 38 segundos de mediana y construir un laboratorio, 40. El primer paso es el más lento, porque el motor procesa todo el contexto.
 - **El primer aviso llega enseguida.** La primera palabra de Eve tarda 12 segundos de mediana (95 en el peor caso medido), así que el cajón dice qué está haciendo junto a los puntos: «Question sent», «Thinking», «Tracing the path»… En el navegador, el 24 de diciembre, el primer texto salió en 0,1 segundos o menos, a 1280 × 800 y a 390 × 844.
 - **Una conversación a la vez.** Si dos personas preguntan a la vez, la segunda espera a que acabe la primera.
 - **Acierta menos que un modelo grande.** En la prueba de la puerta de enlace equivocada, los dos modelos encontraron la causa y Check pasó, pero Bionic probó antes comandos de Cisco en un PC con Linux. Los números de ahora están en [los evals](./15-testing-e2e.md#resultados).
-- **Depende del Mac.** Si está apagado o los dos motores están parados, el cajón enseña el error; el resto de la web sigue funcionando si la API responde.
+- **Depende del Mac.** Si está apagado o Model Guard está parado, el cajón enseña el error; el resto de la web sigue funcionando si la API responde.
 - Sin `web_search` ni `web_fetch`: Eve solo trabaja con el simulador, y como corre en un Mac propio, un chat público no debe poder pedirle que abra direcciones de internet.

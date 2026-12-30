@@ -35,7 +35,7 @@ El comando levanta su propia API y su propio Eve, y escribe un JSON en `apps/eve
 
 ### Resultados
 
-Medido en el Mac mini donde vive Eve, con `qwen4-35b-a3b-gsq-rco` en Bionic y eve 0.47.6, 3 veces cada caso. La primera medida (23 de diciembre de 2026, commit `602e1d7`) es Eve tal como estaba; la segunda (24 de diciembre, commit `d07c316`), después de arreglarla con los 19 casos de trabajo.
+Medido en el Mac mini donde vive Eve, con `qwen4-35b-a3b-gsq-rco` en Bionic (el modelo que Eve usó en diciembre de 2026, antes de pasar a Pack of Pups vía Model Guard el 30 de diciembre) y eve 0.47.6, 3 veces cada caso. La primera medida (23 de diciembre de 2026, commit `602e1d7`) es Eve tal como estaba; la segunda (24 de diciembre, commit `d07c316`), después de arreglarla con los 19 casos de trabajo.
 
 | | Antes | Después | Por vuelta, antes | Por vuelta, después |
 | --- | ---: | ---: | --- | --- |
