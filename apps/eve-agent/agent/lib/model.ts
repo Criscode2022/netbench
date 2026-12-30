@@ -99,24 +99,102 @@ const RETRY_DELAY_MS = 3_000;
 const isAbort = (err: unknown, init?: RequestInit) =>
   Boolean(init?.signal?.aborted) || (err as { name?: string })?.name === 'AbortError';
 
+/** Pack of Pups (exact) request defaults: bounded low reasoning, 8K token cap, lower temp for reliable tool calls. */
+const PACK_OF_PUPS_RE = /pack-of-pups/i;
+const VALID_PUPS_EFFORTS = new Set(['xhigh', 'high', 'low', 'off']);
+
 /**
- * fetch for every model call: probe Model Guard first, turn a connection failure or timeout into MODEL_UNAVAILABLE, and
- * retry once (after 3 s) when the local server answers 400/429/5xx because context is full, it is busy or its engine
- * failed.
+ * Applies model-specific request tuning to `/chat/completions` JSON bodies before sending to Model Guard.
+ *
+ * Pack of Pups defaults to unbounded high reasoning at temp 1.0, which can spend >360 s in a reasoning loop or
+ * exhaust output budget before emitting a tool call. Setting `reasoning_effort: "low"`, `max_tokens: 4096`, and
+ * `temperature: 0.4` (all env-overridable) keeps thinking enabled while cutting latency and variance.
+ * Non-Pack-of-Pups models are left untouched so overrides like Qwen4 never receive unsupported fields.
+ */
+export function tuneLocalModelRequest(rawBody: string): string {
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawBody) as Record<string, unknown>;
+  } catch {
+    return rawBody;
+  }
+  const model = typeof parsed.model === 'string' ? parsed.model : '';
+  if (!PACK_OF_PUPS_RE.test(model)) return rawBody;
+
+  let changed = false;
+  if (parsed.reasoning_effort === undefined) {
+    const envEffort = process.env.EVE_REASONING_EFFORT?.trim().toLowerCase();
+    parsed.reasoning_effort = envEffort && VALID_PUPS_EFFORTS.has(envEffort) ? envEffort : 'low';
+    changed = true;
+  }
+  if (parsed.max_tokens === undefined && parsed.max_completion_tokens === undefined) {
+    const envMax = Number(process.env.EVE_MAX_TOKENS);
+    parsed.max_tokens = Number.isFinite(envMax) && envMax >= 256 ? Math.trunc(envMax) : 4096;
+    changed = true;
+  }
+  if (parsed.temperature === undefined) {
+    const envTemp = process.env.EVE_TEMPERATURE?.trim();
+    const t = envTemp !== undefined && envTemp !== '' ? Number(envTemp) : 0.4;
+    if (Number.isFinite(t) && t >= 0 && t <= 2) {
+      parsed.temperature = t;
+      changed = true;
+    }
+  }
+  return changed ? JSON.stringify(parsed) : rawBody;
+}
+
+/** True when a non-streaming chat completion returned neither text nor tool calls (e.g. reasoning-only cutoff). */
+export function isEmptyCompletion(body: string): boolean {
+  try {
+    const json = JSON.parse(body) as {
+      choices?: { message?: { content?: string | null; tool_calls?: unknown[] } }[];
+    };
+    const msg = json.choices?.[0]?.message;
+    if (!msg) return false;
+    const hasText = typeof msg.content === 'string' && msg.content.trim().length > 0;
+    const hasTools = Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
+    return !hasText && !hasTools;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * fetch for every model call: probe Model Guard first, apply Pack of Pups request tuning on `/chat/completions`,
+ * turn a connection failure or timeout into MODEL_UNAVAILABLE, and retry once (after 3 s) when the local server
+ * answers 400/429/5xx because context is full, it is busy or its engine failed, or returns an empty completion.
  */
 async function modelGuardFetch(input: Parameters<typeof undiciFetch>[0], init?: Parameters<typeof undiciFetch>[1]) {
   const down = await probeModelServer();
   if (down) throw unavailable(down);
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
+  const tunedInit =
+    init && typeof init.body === 'string' && /\/chat\/completions(?:\?|$)/.test(url)
+      ? { ...init, body: tuneLocalModelRequest(init.body) }
+      : init;
   for (let attempt = 1; ; attempt++) {
     let res: Awaited<ReturnType<typeof undiciFetch>>;
     try {
-      res = await undiciFetch(input, { ...init, dispatcher });
+      res = await undiciFetch(input, { ...tunedInit, dispatcher });
     } catch (err) {
-      if (isAbort(err, init as RequestInit)) throw err;
+      if (isAbort(err, tunedInit as RequestInit)) throw err;
       probedOkAt = 0;
       throw unavailable(describeFailure(err, MODEL_TIMEOUT_MS));
     }
-    if (res.ok || !(res.status === 400 || res.status === 429 || res.status >= 500)) return res;
+    if (res.ok) {
+      const ct = res.headers.get('content-type') ?? '';
+      if (attempt === 1 && /application\/json/i.test(ct) && /\/chat\/completions(?:\?|$)/.test(url)) {
+        const text = await res.clone().text().catch(() => '');
+        if (isEmptyCompletion(text)) {
+          console.warn(`[eve] local model returned an empty completion; retrying once in ${RETRY_DELAY_MS / 1000} s`);
+          await res.body?.cancel().catch(() => {});
+          await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+          continue;
+        }
+      }
+      return res;
+    }
+    if (!(res.status === 400 || res.status === 429 || res.status >= 500)) return res;
     const body = await res.clone().text().catch(() => '');
     const full = CONTEXT_FULL_RE.test(body);
     const busy = !full && (res.status === 429 || res.status === 503 || BUSY_RE.test(body));

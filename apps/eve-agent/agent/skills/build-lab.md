@@ -18,6 +18,7 @@ Call `build_lab` yourself, once, with `labId` = the labSessionId UUID from conte
 
 ## Writing lab JSON
 
+- `kind`: omit `kind` or set `kind: "model"` for any working lab. Only set `kind: "exercise"` when the user explicitly asks for a broken exercise, and then always include `solution`.
 - `devices[]`: `{ kind, switchProfile?, name, x, y, startup[], post[] }`. `switchProfile` is valid only for switches. Names: `PC1`, `SRV1`, `SW1`, `R1`, `FW1`, `AP1`, `WLC1`, `INET`.
 - Ports: workstation `eth0` (+ `wlan0` radio, never cabled); server `eth0`,`eth1`; switch `Gi0/1`…`Gi0/8` only (there is no Gi0/24; two switches leave 6 access ports each once a trunk and an uplink are taken); router `Gi0/0`…`Gi0/3`; firewall `eth0`…`eth3`; ap `Gi0/1`; wlc `Gi0/1`; cloud `eth0` (203.0.113.1/24 built in, answers 8.8.8.8 / 1.1.1.1).
 - `links[]`: `{ a: "PC1:eth0", b: "SW1:Gi0/1" }`. One cable per port. Cloud connects to a router or firewall.
@@ -40,6 +41,8 @@ Startup templates (every line must be a real command, Cisco config ends with `en
 
 ## After build_lab
 
-Read the result: `startupErrors` lists lines a device rejected — fix them and call build_lab again. `check` is the immediate Check result. If the user asked for a working lab, it must pass; if they asked for a broken-on-purpose lab, leave exactly one realistic fault, keep the check that catches it, and tell them the goal.
+Call `build_lab` directly after loading this skill — keep planning brief and put the full topology in one `build_lab` call rather than drafting long text first.
+
+Read the result: `startupErrors` lists lines a device rejected — fix them and call `build_lab` again. `check` is the immediate Check result. If the user asked for a working lab and `check.ok` is true with empty `startupErrors`, stop immediately and summarize what was built in 2–4 lines (no extra tool calls). If they asked for a broken-on-purpose lab, leave exactly one realistic fault, keep the check that catches it, and tell them the goal.
 
 Refuse BGP/MPLS/VXLAN/802.1X; offer OSPF area 0.

@@ -39,6 +39,39 @@ describe('Eve local model configuration', () => {
       warn.mockRestore();
     }
   });
+
+  it('applies bounded reasoning_effort, max_tokens, and temperature defaults only to Pack of Pups requests', async () => {
+    const m = await loadModel();
+    const pups = JSON.parse(m.tuneLocalModelRequest(JSON.stringify({ model: 'pack-of-pups-exact', messages: [] })));
+    expect(pups).toMatchObject({ model: 'pack-of-pups-exact', reasoning_effort: 'low', max_tokens: 4096, temperature: 0.4 });
+
+    // Caller-supplied overrides are preserved.
+    const custom = JSON.parse(
+      m.tuneLocalModelRequest(JSON.stringify({ model: 'pack-of-pups-exact', reasoning_effort: 'high', max_tokens: 2048, temperature: 0.7 })),
+    );
+    expect(custom).toMatchObject({ reasoning_effort: 'high', max_tokens: 2048, temperature: 0.7 });
+
+    // Non-Pack-of-Pups models are untouched.
+    const qwenRaw = JSON.stringify({ model: 'qwen4-35b-a3b-gsq-rco', messages: [] });
+    expect(m.tuneLocalModelRequest(qwenRaw)).toBe(qwenRaw);
+
+    // Env overrides work cleanly.
+    vi.stubEnv('EVE_REASONING_EFFORT', 'off');
+    vi.stubEnv('EVE_MAX_TOKENS', '4096');
+    vi.stubEnv('EVE_TEMPERATURE', '0.2');
+    const envTuned = JSON.parse(m.tuneLocalModelRequest(JSON.stringify({ model: 'pack-of-pups-exact', messages: [] })));
+    expect(envTuned).toMatchObject({ reasoning_effort: 'off', max_tokens: 4096, temperature: 0.2 });
+  });
+
+  it('detects reasoning-only / empty chat completions for retry', async () => {
+    const m = await loadModel();
+    expect(m.isEmptyCompletion(JSON.stringify({ choices: [{ message: { content: '', reasoning_content: 'thinking...' } }] }))).toBe(true);
+    expect(m.isEmptyCompletion(JSON.stringify({ choices: [{ message: { content: null, tool_calls: [] } }] }))).toBe(true);
+    expect(m.isEmptyCompletion(JSON.stringify({ choices: [{ message: { content: 'Fixed.' } }] }))).toBe(false);
+    expect(
+      m.isEmptyCompletion(JSON.stringify({ choices: [{ message: { content: '', tool_calls: [{ id: '1', type: 'function' }] } }] })),
+    ).toBe(false);
+  });
 });
 
 describe('eval model readiness check', () => {

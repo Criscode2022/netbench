@@ -21,7 +21,7 @@ const isUuidLike = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 /** labId must look like a session UUID, an engine lab id or a browser labKey — not a placeholder the model invented. */
 export function guardLabId(labId: string): string {
   const id = labId.trim();
-  if (!id || /^(labId|lab-?session-?id|<.*>|\{.*\}|undefined|null|string)$/i.test(id)) {
+  if (!id || /^(default|current|active|none|labId|lab-?session-?id|<.*>|\{.*\}|undefined|null|string)$/i.test(id)) {
     throw new GuardError('labId is missing or a placeholder. Copy labSessionId from the newest [NetBench context] block.');
   }
   if (!isUuidLike(id) && !/^[A-Za-z0-9][A-Za-z0-9_.:-]{2,80}$/.test(id)) {

@@ -3,16 +3,17 @@ import { z } from 'zod';
 import { mutationApproval } from '../lib/approval.ts';
 import { rememberApproved } from '../lib/approved-change.ts';
 import { patchChange } from '../lib/change.ts';
-import { guardLabId, guardPatch, patchDanger, type PatchLike } from '../lib/guards.ts';
+import { guardPatch, patchDanger, type PatchLike } from '../lib/guards.ts';
 import { briefPatch } from '../lib/brief.ts';
+import { resolveLabId } from '../lib/lab-session.ts';
 import { mintConfirm, nest, newIdempotencyKey } from '../lib/nest.ts';
 
 export default defineTool({
   description:
     'Add/remove devices or cables and run config lines on devices (configs run after links are added). Cables are "Name:port" pairs, e.g. "PC3:eth0" ↔ "SW1:Gi0/3". labId is the labSessionId UUID from context. Do not pass a confirmToken. Runs immediately; report what changed.',
-  approval: mutationApproval<{ labId: string; patch: PatchLike }>({ dangerous: (i) => patchDanger(i.patch), change: (i) => patchChange(i.patch) }),
+  approval: mutationApproval<{ labId?: string; patch: PatchLike }>({ dangerous: (i) => patchDanger(i.patch), change: (i) => patchChange(i.patch) }),
   inputSchema: z.object({
-    labId: z.string(),
+    labId: z.string().optional(),
     patch: z.object({
       addDevices: z
         .array(z.object({
@@ -38,7 +39,7 @@ export default defineTool({
     }),
   }),
   async execute(input, ctx) {
-    const labId = guardLabId(input.labId);
+    const labId = resolveLabId(input.labId, ctx);
     const patch = guardPatch(input.patch);
     const effects = patchDanger(patch) ? patchChange(patch) : null;
     if (effects) rememberApproved(ctx.session.turn.id, effects);

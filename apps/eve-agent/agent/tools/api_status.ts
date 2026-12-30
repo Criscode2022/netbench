@@ -1,5 +1,6 @@
 import { defineTool } from 'eve/tools';
 import { z } from 'zod';
+import { resolveOptionalLabId } from '../lib/lab-session.ts';
 import { API, RETRIES, TIMEOUT_MS, apiHealth, nest } from '../lib/nest.ts';
 import { MODEL_CHAIN, currentIndex } from '../lib/model.ts';
 
@@ -13,7 +14,8 @@ export default defineTool({
   inputSchema: z.object({
     labId: z.string().optional().describe('labSessionId from the newest [NetBench context] block, to check the session too'),
   }),
-  async execute({ labId }) {
+  async execute({ labId: rawLabId }, ctx) {
+    const labId = resolveOptionalLabId(rawLabId, ctx);
     const health = await apiHealth(true);
     let session: { ok: boolean; detail: string; labId?: string; devices?: number } = { ok: false, detail: 'not checked (no labId)' };
     if (labId && health.ok) {
