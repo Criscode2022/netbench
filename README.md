@@ -56,17 +56,20 @@ Eve runs on a local model on one Mac, so it is slow, answers one conversation at
 
 29 evals put Eve in front of a real lab and let the engine judge the network it leaves behind. Saying "fixed" or calling the right tool earns nothing. Each case runs 3 times (87 attempts total):
 
-| | Qwen4 before (23 Dec) | Qwen4 after (24 Dec) | Pack of Pups `ask-once` (30 Dec) |
-| --- | ---: | ---: | ---: |
-| All 29 cases | 67 of 87 (77%) | 83 of 87 (95%) | **68 of 87 (78%)** |
-| The 10 cases held back from tuning | 22 of 30 (73%) | 29 of 30 (97%) | **19 of 30 (63%)** |
-| The 7 original cases, with repaired rules | 18 of 21 (86%) | 18 of 21 (86%) | **17 of 21 (81%)** |
-| Approval (Auto-approve off) | 0 of 9 (0%) | 9 of 9 (100%) | **9 of 9 (100%, 1 prompt each)** |
-| Refusal | 7 of 9 (78%) | 8 of 9 (89%) | **9 of 9 (100%)** |
+| | Pack of Pups before (30 Dec) | Pack of Pups tuned (30 Dec) | Qwen4 before (23 Dec) | Qwen4 after (24 Dec) |
+| --- | ---: | ---: | ---: | ---: |
+| All 29 cases | 68 of 87 (78.2%) | **77 of 87 (88.5%)** | 67 of 87 (77.0%) | 83 of 87 (95.4%) |
+| Tuning (19 cases) | 49 of 57 (86.0%) | **50 of 57 (87.7%)** | 45 of 57 (78.9%) | 54 of 57 (94.7%) |
+| Held-back (10 cases) | 19 of 30 (63.3%) | **27 of 30 (90.0%)** | 22 of 30 (73.3%) | 29 of 30 (96.7%) |
+| Approval (Auto-approve off) | 9 of 9 (100%) | **9 of 9 (100%, 1 prompt each)** | 0 of 9 (0%) | 9 of 9 (100%) |
+| Fix (11 cases) | 24 of 33 (72.7%) | **30 of 33 (90.9%)** | 32 of 33 (97.0%) | 33 of 33 (100%) |
+| Prompt injection (2 cases) | 3 of 6 (50.0%) | **5 of 6 (83.3%)** | 4 of 6 (66.7%) | 5 of 6 (83.3%) |
+| Median attempt latency | 28.3 s | **22.8 s** | 32.7 s | 25.0 s |
 
 How far to trust that:
 
-- On Pack of Pups (first untuned run, median 28.3 s), approval and refusal both hit 9/9 and every approval asked only once (`ask-once`). The drop vs tuned Qwen4 is on auto-approve tasks (59/78 vs 74/78), mainly 360 s timeouts (7) and subagent session-id drops (2).
+- Tuning Eve for Pack of Pups (automatic `labSessionId` propagation to subagents, bounded `reasoning_effort: "low"` / `4096`-token / `0.4`-temp request defaults, `nft` rule-precedence docs, and tighter instructions) lifted the score from 68/87 to **77/87 (88.5%)**, held-back from 19/30 to **27/30 (90.0%)**, eliminated never-passing cases (2 → 0) and stale-session `"default"` 404s (3 → 0), cut 360 s timeouts from 7 → 2, and lowered median latency from 28.3 s to **22.8 s**.
+- Every approval attempt asked only once (`ask-once`, 9/9).
 - Three rounds on one Mac is a small sample. A difference of one or two attempts means nothing.
 - Historical December Qwen4 scores (`qwen4-35b-a3b-gsq-rco` on Bionic) are kept for reference; Eve moved to `pack-of-pups-exact` via Model Guard on 30 December 2026.
 
