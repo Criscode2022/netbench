@@ -2,7 +2,7 @@
 
 Read this file before changing code. It is the continuation brief for another coding agent: product rules, architecture, how to run and deploy, UI modes, Eve, tests, recent work, and what not to break.
 
-Last updated: 2026-12-30 (Eve switched to Pack of Pups (exact) via Model Guard `:18090/v1`; before that, on 2026-12-27: Eve judged by outcome with `npm run evals`, builds labs herself, asks before destructive changes; before that, on 2026-12-23: sessions found only by their exact id, saved labs keyed per account, sign-in limits; before that, on 2026-12-10: Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
+Last updated: 2027-01-02 (Hostinger Node.js 24 `lsnode.js` production builds and CommonJS entrypoints for `@netbench/api` and `@netbench/eve-agent`, plus Eve optional free-tier cloud LLM key slot and graceful Spanish/English offline fallback; before that, on 2026-12-30: Eve switched to Pack of Pups (exact) via Model Guard `:18090/v1`; before that, on 2026-12-27: Eve judged by outcome with `npm run evals`, builds labs herself, asks before destructive changes; before that, on 2026-12-23: sessions found only by their exact id, saved labs keyed per account, sign-in limits; before that, on 2026-12-10: Eve on Bionic only, Ollama removed; before that, on 2026-11-20: web app and Eve moved off Vercel to the owner's hosting platform, Eve on local models; before that, on 2026-11-18: API moved off Railway, polling instead of a socket in production, magic-link sign-in removed, case-study docs in `docs/`). Repo: `https://github.com/Criscode2022/netbench` (public; it was `network-lab`). Default branch: `main`.
 
 ---
 
@@ -439,6 +439,21 @@ curl -s https://netbench-eve.cristiancode.dev/eve/v1/health      # {"ok":true,"s
 Then in the browser at https://netbench.cristiancode.dev/: footer **Connected**, `ping -c 3 10.0.0.20` from PC1 in lab 1, Check passes; on `ex-wrong-gateway`, ask Eve to fix it and wait (minutes on a local model). This Mac can cache a "no such host" for a new `*.cristiancode.dev` name; test with `curl --resolve` or Chrome `--host-resolver-rules` against the `hp-<slug>.pages.dev` address.
 
 Keep the platform's **Portfolio** switch off for all three projects. The portfolio matches a project to a destacado by repository, so switching one on would point NetBench's Web link at whichever project it is. The destacado (`netbench` on cristiancode.dev) is maintained through the portfolio's MCP server, and its docs come from `docs/`.
+
+### 11.2 Hostinger Node.js 24 (`lsnode.js`) deployment (zero Mac mini dependency)
+
+Both backends also support Hostinger shared Node.js 24 hosting (`runtime: "node"`, LiteSpeed `lsnode.js` calling `require(entryFile)`):
+
+| Setting | `netbench-api` (`netbench-api.cristiancode.dev`) | `netbench-eve` (`netbench-eve.cristiancode.dev`) |
+| --- | --- | --- |
+| Node version | `24` | `24` |
+| Build script | `npm run build:api` | `npm run build:eve` |
+| Entry file | `apps/api/hostinger-entry.cjs` | `apps/eve-agent/hostinger-entry.cjs` |
+| Required env vars | `DATABASE_URL` (optional; memory store if empty), `JWT_SECRET` | `EVE_OFFLINE_FALLBACK=true`, `NETBENCH_API_URL=https://netbench-api.cristiancode.dev` |
+| Optional cloud AI slot | — | Paste `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or `EVE_API_KEY` (+ optional `EVE_MODEL_URL` / `EVE_MODEL`) to enable live cloud AI anytime |
+
+- `npm run build:api` compiles `@netbench/engine` (`packages/engine/dist/`) and `@netbench/api` (`apps/api/dist/`) with `tsc`, preserving NestJS `experimentalDecorators` and `emitDecoratorMetadata`. `apps/api/src/main.ts` calls `app.listen()` immediately and runs `initDb()` in the background (with lazy `ensureDb()` before DB queries) so Neon scale-to-zero never exceeds LiteSpeed's 3 s startup window.
+- `apps/eve-agent/hostinger-entry.cjs` runs a fast zero-disk Eve v1 HTTP/NDJSON fallback server in `offline-fallback` mode (`GET /eve/v1/health` → `{"ok":true,"status":"ready","mode":"offline-fallback"}`) and loads the compiled Nitro bundle (`.output/server/index.mjs`) directly in Node.js via `globalThis.__srvxLoader__` in `cloud` / `local` modes.
 
 **History.** Until November 2026 the API was on a Railway trial and the web app and Eve were on Vercel, Eve on cloud models through the AI Gateway. By 2026-11-18 Railway answered "Application not found"; the API moved to the hosting platform that day. On 2026-11-20 the web app and Eve left Vercel for the same platform, and Eve moved to local models.
 

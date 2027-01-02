@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import type { LabJson } from '@netbench/engine';
-import { getPool } from './db.ts';
+import { ensureDb, getPool } from './db.ts';
 
 export interface User {
   id: string;
@@ -77,6 +77,7 @@ export async function findUser(id: string): Promise<User | undefined> {
   if (hit) return hit;
   const pool = getPool();
   if (!pool) return undefined;
+  await ensureDb();
   const r = await pool.query('SELECT id, email, password_hash, guest FROM users WHERE id = $1', [id]);
   const row = r.rows[0];
   return row ? userFromRow(row) : undefined;
@@ -88,6 +89,7 @@ export async function findUserByEmail(email: string): Promise<User | undefined> 
   if (hit) return hit;
   const pool = getPool();
   if (!pool) return undefined;
+  await ensureDb();
   const r = await pool.query('SELECT id, email, password_hash, guest FROM users WHERE email = $1', [key]);
   const row = r.rows[0];
   return row ? userFromRow(row) : undefined;
@@ -105,6 +107,7 @@ export async function register(email: string, password: string): Promise<User> {
   cacheUser(user);
   const pool = getPool();
   if (pool) {
+    await ensureDb();
     await pool.query(
       'INSERT INTO users (id, email, password_hash, guest) VALUES ($1,$2,$3,$4) ON CONFLICT (email) DO NOTHING',
       [user.id, user.email, user.passwordHash, user.guest],
@@ -144,6 +147,7 @@ export async function saveLab(userId: string, json: LabJson): Promise<SavedLab> 
   };
   const pool = getPool();
   if (pool) {
+    await ensureDb();
     const data = JSON.stringify(row.json);
     const old = await pool.query(
       'UPDATE labs SET name = $3, json = $4, updated_at = now() WHERE user_id = $1 AND id = $2 RETURNING id',
@@ -165,6 +169,7 @@ export async function saveLab(userId: string, json: LabJson): Promise<SavedLab> 
 export async function listLabs(userId: string): Promise<SavedLab[]> {
   const pool = getPool();
   if (pool) {
+    await ensureDb();
     const r = await pool.query(
       'SELECT id, user_id, name, json, updated_at FROM labs WHERE user_id = $1 ORDER BY updated_at DESC',
       [userId],
@@ -180,6 +185,7 @@ export async function getLab(userId: string, id: string): Promise<SavedLab | und
   if (hit) return hit;
   const pool = getPool();
   if (!pool) return undefined;
+  await ensureDb();
   const r = await pool.query(
     'SELECT id, user_id, name, json, updated_at FROM labs WHERE user_id = $1 AND id IN ($2, $3) ORDER BY updated_at DESC LIMIT 1',
     [userId, id, labKey(userId, id)],
@@ -193,6 +199,7 @@ export async function deleteLab(userId: string, id: string): Promise<boolean> {
   const cached = labs.delete(key);
   const pool = getPool();
   if (!pool) return cached;
+  await ensureDb();
   const r = await pool.query('DELETE FROM labs WHERE user_id = $1 AND id IN ($2, $3) RETURNING id', [userId, id, key]);
   return r.rows.length > 0;
 }

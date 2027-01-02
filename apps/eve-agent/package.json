@@ -8,6 +8,7 @@
     "dev:plain": "eve dev --host 127.0.0.1 --port 4010 --no-ui",
     "build": "eve build",
     "start": "eve start --host ${HOST:-127.0.0.1} --port ${PORT:-4010}",
+    "start:hostinger": "node ./hostinger-entry.cjs",
     "evals": "tsx --tsconfig evals/tsconfig.json evals/run.ts",
     "test": "vitest run",
     "typecheck:evals": "tsc -p evals/tsconfig.json"

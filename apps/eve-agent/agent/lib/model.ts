@@ -3,34 +3,43 @@ import type { LanguageModel } from 'ai';
 import { defineDynamic } from 'eve';
 import { Agent, fetch as undiciFetch } from 'undici';
 import { modelState, processHint } from './model-state.ts';
+import {
+  DEFAULT_LOCAL_MODEL,
+  createSyntheticChatResponse,
+  resolveRuntimeConfig,
+  type EveCloudProvider,
+  type EveMode,
+  type EveRuntimeConfig,
+} from './offline-fallback.mjs';
 
 /**
- * Model selection for Eve and her subagents: local model through Model Guard (OpenAI-compatible proxy on
- * `127.0.0.1:18090/v1`), on the Mac that runs Eve. Nothing goes to a cloud provider, and since 2026-12-10 nothing goes
- * to Ollama either.
+ * Model selection for Eve and her subagents.
  *
- * Since 2026-12-30 the default model is Pack of Pups (exact) (`pack-of-pups-exact`), kept locked and always loaded on
- * Model Guard's `llama-server` (`:18092`, 32,768 context, `--jinja` JSON tool calls, `--reasoning on`, `-np 1`
- * sequential queuing). It replaced Qwen4 35B A3B on Bionic (`:1235`).
+ * Three runtime modes (resolved from env via `resolveRuntimeConfig`):
+ * - `cloud`: optional free-tier OpenAI-compatible cloud LLM key slot (`EVE_API_KEY`, `OPENROUTER_API_KEY`,
+ *   `GROQ_API_KEY`, or `GEMINI_API_KEY`, paired with optional `EVE_MODEL_URL` / `EVE_MODEL`). Sends
+ *   `Authorization: Bearer <key>` on every request.
+ * - `offline-fallback`: explicit `EVE_OFFLINE_FALLBACK=true` with no cloud key; answers immediately with a
+ *   friendly language-matched status message instead of failing or hanging.
+ * - `local` (default): local Pack of Pups (`pack-of-pups-exact`) through Model Guard (`127.0.0.1:18090/v1`,
+ *   32,768 context, `--jinja` JSON tool calls, `--reasoning on`, `-np 1` sequential queuing). When Model Guard
+ *   is unreachable (e.g. `ECONNREFUSED`), falls back gracefully to the friendly offline message unless
+ *   `EVE_OFFLINE_FALLBACK=false` is explicitly set.
  *
- * When Model Guard or the local engine is down or hung, a model call fails within seconds with "The local model is
- * unavailable …" (see `modelGuardFetch`) instead of waiting; the drawer shows that message after its re-sends. When the
- * context is full, the engine is busy or errors, the call is retried once and then fails with a plain explanation.
+ * Legacy `bionic/<id>` or `local/<id>` prefixes are stripped in local mode so old env overrides keep working.
+ * `ollama/…` entries are ignored with a warning in local mode.
  *
- * Entries are bare model ids (such as `pack-of-pups-exact`); legacy `bionic/<id>` or `local/<id>` prefixes are stripped
- * so old env overrides keep working. EVE_FALLBACK_MODELS can list other local models served by Model Guard; the hook in
- * lib/model-fallback-hook.ts then moves a session to the next one when a step fails, and back to the primary after
- * EVE_MODEL_RECOVER_MS. `ollama/…` entries are ignored with a warning.
- *
- * Overrides: EVE_MODEL (primary), EVE_FALLBACK_MODELS (comma list), EVE_MODEL_URL (legacy alias: EVE_BIONIC_URL),
+ * Overrides: EVE_API_KEY / OPENROUTER_API_KEY / GROQ_API_KEY / GEMINI_API_KEY, EVE_OFFLINE_FALLBACK,
+ * EVE_MODEL (primary), EVE_FALLBACK_MODELS (comma list), EVE_MODEL_URL (legacy alias: EVE_BIONIC_URL),
  * EVE_CONTEXT_TOKENS (cap), EVE_MODEL_RECOVER_MINUTES, EVE_MODEL_TIMEOUT_MS.
  */
 
-/**
- * Pack of Pups (exact): locked always loaded via Model Guard (`llama-server` on :18092), 32,768 context, OpenAI JSON
- * tool calls (`--jinja`), reasoning enabled (`--reasoning on`). Replaced Qwen4 35B A3B on 2026-12-30.
- */
-const DEFAULT_MODEL = 'pack-of-pups-exact';
+const RUNTIME: EveRuntimeConfig = resolveRuntimeConfig(process.env);
+
+export const EVE_MODE: EveMode = RUNTIME.mode;
+export const EVE_CLOUD_PROVIDER: EveCloudProvider = RUNTIME.provider;
+export const EVE_API_KEY: string | undefined = RUNTIME.apiKey;
+export const MODEL_URL: string = RUNTIME.modelUrl;
 
 /**
  * Context windows (tokens) Eve assumes per model; compaction starts at 80 % of it. Pack of Pups runs with `-c 32768`,
@@ -40,12 +49,6 @@ const CONTEXT_WINDOW: Record<string, number> = {
   'pack-of-pups-exact': 32_768,
   'qwen4-35b-a3b-gsq-rco': 32_768,
 };
-
-export const MODEL_URL = (
-  process.env.EVE_MODEL_URL?.trim() ||
-  process.env.EVE_BIONIC_URL?.trim() ||
-  'http://127.0.0.1:18090/v1'
-).replace(/\/+$/, '');
 
 /**
  * Model Guard runs Pack of Pups with `-np 1` (sequential queuing, 600 s proxy timeout), so a step can wait for its
@@ -62,28 +65,13 @@ export const MODEL_UNAVAILABLE = 'The local model is unavailable';
 /** How long a successful probe of `GET /models` is trusted before the next model call probes again. */
 const PROBE_TTL_MS = 10_000;
 const PROBE_TIMEOUT_MS = 5_000;
-let probedOkAt = 0;
 
-/** null when Model Guard answers `GET /v1/models` within 5 s; otherwise why not. A hung server fails here, not after minutes. */
-async function probeModelServer(): Promise<string | null> {
-  if (Date.now() - probedOkAt < PROBE_TTL_MS) return null;
-  try {
-    const r = await undiciFetch(`${MODEL_URL}/models`, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
-    await r.body?.cancel();
-    if (!r.ok) return `HTTP ${r.status} from ${MODEL_URL}/models`;
-    probedOkAt = Date.now();
-    return null;
-  } catch (err) {
-    return describeFailure(err, PROBE_TIMEOUT_MS);
-  }
-}
-
-function describeFailure(err: unknown, timeoutMs: number): string {
+function describeFailure(err: unknown, timeoutMs: number, modelUrl = MODEL_URL): string {
   const e = err as { name?: string; code?: string; message?: string; cause?: { code?: string; message?: string } };
   const code = e?.cause?.code || e?.code || '';
-  if (e?.name === 'TimeoutError' || /TIMEOUT/.test(code)) return `no answer from ${MODEL_URL} within ${Math.round(timeoutMs / 1000)} s`;
-  if (code === 'ECONNREFUSED') return `nothing is listening at ${MODEL_URL}`;
-  return `${code || e?.name || 'error'} at ${MODEL_URL}: ${(e?.cause?.message || e?.message || String(err)).slice(0, 160)}`;
+  if (e?.name === 'TimeoutError' || /TIMEOUT/.test(code)) return `no answer from ${modelUrl} within ${Math.round(timeoutMs / 1000)} s`;
+  if (code === 'ECONNREFUSED') return `nothing is listening at ${modelUrl}`;
+  return `${code || e?.name || 'error'} at ${modelUrl}: ${(e?.cause?.message || e?.message || String(err)).slice(0, 160)}`;
 }
 
 const unavailable = (why: string) =>
@@ -99,7 +87,7 @@ const RETRY_DELAY_MS = 3_000;
 const isAbort = (err: unknown, init?: RequestInit) =>
   Boolean(init?.signal?.aborted) || (err as { name?: string })?.name === 'AbortError';
 
-/** Pack of Pups (exact) request defaults: bounded low reasoning, 8K token cap, lower temp for reliable tool calls. */
+/** Pack of Pups (exact) request defaults: bounded low reasoning, 4K token cap, lower temp for reliable tool calls. */
 const PACK_OF_PUPS_RE = /pack-of-pups/i;
 const VALID_PUPS_EFFORTS = new Set(['xhigh', 'high', 'low', 'off']);
 
@@ -109,7 +97,7 @@ const VALID_PUPS_EFFORTS = new Set(['xhigh', 'high', 'low', 'off']);
  * Pack of Pups defaults to unbounded high reasoning at temp 1.0, which can spend >360 s in a reasoning loop or
  * exhaust output budget before emitting a tool call. Setting `reasoning_effort: "low"`, `max_tokens: 4096`, and
  * `temperature: 0.4` (all env-overridable) keeps thinking enabled while cutting latency and variance.
- * Non-Pack-of-Pups models are left untouched so overrides like Qwen4 never receive unsupported fields.
+ * Non-Pack-of-Pups models are left untouched so overrides like Qwen4 or cloud models never receive unsupported fields.
  */
 export function tuneLocalModelRequest(rawBody: string): string {
   let parsed: Record<string, unknown>;
@@ -159,67 +147,148 @@ export function isEmptyCompletion(body: string): boolean {
   }
 }
 
-/**
- * fetch for every model call: probe Model Guard first, apply Pack of Pups request tuning on `/chat/completions`,
- * turn a connection failure or timeout into MODEL_UNAVAILABLE, and retry once (after 3 s) when the local server
- * answers 400/429/5xx because context is full, it is busy or its engine failed, or returns an empty completion.
- */
-async function modelGuardFetch(input: Parameters<typeof undiciFetch>[0], init?: Parameters<typeof undiciFetch>[1]) {
-  const down = await probeModelServer();
-  if (down) throw unavailable(down);
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
-  const tunedInit =
-    init && typeof init.body === 'string' && /\/chat\/completions(?:\?|$)/.test(url)
-      ? { ...init, body: tuneLocalModelRequest(init.body) }
-      : init;
-  for (let attempt = 1; ; attempt++) {
-    let res: Awaited<ReturnType<typeof undiciFetch>>;
-    try {
-      res = await undiciFetch(input, { ...tunedInit, dispatcher });
-    } catch (err) {
-      if (isAbort(err, tunedInit as RequestInit)) throw err;
-      probedOkAt = 0;
-      throw unavailable(describeFailure(err, MODEL_TIMEOUT_MS));
-    }
-    if (res.ok) {
-      const ct = res.headers.get('content-type') ?? '';
-      if (attempt === 1 && /application\/json/i.test(ct) && /\/chat\/completions(?:\?|$)/.test(url)) {
-        const text = await res.clone().text().catch(() => '');
-        if (isEmptyCompletion(text)) {
-          console.warn(`[eve] local model returned an empty completion; retrying once in ${RETRY_DELAY_MS / 1000} s`);
-          await res.body?.cancel().catch(() => {});
-          await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
-          continue;
-        }
-      }
-      return res;
-    }
-    if (!(res.status === 400 || res.status === 429 || res.status >= 500)) return res;
-    const body = await res.clone().text().catch(() => '');
-    const full = CONTEXT_FULL_RE.test(body);
-    const busy = !full && (res.status === 429 || res.status === 503 || BUSY_RE.test(body));
-    const broken = !full && !busy && ENGINE_ERROR_RE.test(body);
-    if (!full && !busy && !broken) return res;
-    const kind = full ? 'context full' : busy ? 'busy' : 'engine error';
-    if (attempt === 1) {
-      console.warn(`[eve] local model server answered ${res.status} (${kind}); retrying once in ${RETRY_DELAY_MS / 1000} s`);
-      await res.body?.cancel().catch(() => {});
-      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
-      continue;
-    }
-    if (broken) {
-      probedOkAt = 0;
-      throw unavailable(`its engine failed: ${(/"message\\?":\\?"([^"\\]+)/.exec(body)?.[1] || body).slice(0, 120)}`);
-    }
-    throw new Error(
-      full
-        ? `${MODEL_UNAVAILABLE} right now: the local model's 32K context is full. Start a new chat if this one is long, or try again in a minute.`
-        : `${MODEL_UNAVAILABLE} right now: the local model is busy with another request (HTTP ${res.status}). Try again in a minute.`,
-    );
-  }
+export interface ModelFetchOptions {
+  runtime?: EveRuntimeConfig;
+  fetchImpl?: typeof undiciFetch;
+  retryDelayMs?: number;
+  probeTimeoutMs?: number;
 }
 
-const localFetch = modelGuardFetch as unknown as typeof fetch;
+function withBearerAuth(init: Parameters<typeof undiciFetch>[1], apiKey: string): Parameters<typeof undiciFetch>[1] {
+  const headers = new Headers(init?.headers as HeadersInit | undefined);
+  if (!headers.has('authorization')) {
+    headers.set('authorization', `Bearer ${apiKey}`);
+  }
+  const plain: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    plain[key] = value;
+  });
+  return { ...init, headers: plain };
+}
+
+/**
+ * Creates the fetch function used for every model call:
+ * - `offline-fallback`: immediately returns a synthetic OpenAI chat completion response in Spanish or English.
+ * - `cloud`: attaches `Authorization: Bearer <key>`, skips local Model Guard probing, and retries once on 429/5xx.
+ * - `local`: probes Model Guard first, tunes Pack of Pups requests, retries once on empty/busy/context-full/engine
+ *   error, and falls back gracefully to the offline assistant message when Model Guard is unreachable.
+ */
+export function createModelFetch(opts: ModelFetchOptions = {}): typeof fetch {
+  const runtime = opts.runtime ?? RUNTIME;
+  const doFetch = opts.fetchImpl ?? undiciFetch;
+  const retryDelayMs = opts.retryDelayMs ?? RETRY_DELAY_MS;
+  const probeTimeoutMs = opts.probeTimeoutMs ?? PROBE_TIMEOUT_MS;
+  let probedOkAt = 0;
+
+  async function probeModelServer(): Promise<string | null> {
+    if (Date.now() - probedOkAt < PROBE_TTL_MS) return null;
+    try {
+      const r = await doFetch(`${runtime.modelUrl}/models`, { signal: AbortSignal.timeout(probeTimeoutMs) });
+      await r.body?.cancel();
+      if (!r.ok) return `HTTP ${r.status} from ${runtime.modelUrl}/models`;
+      probedOkAt = Date.now();
+      return null;
+    } catch (err) {
+      return describeFailure(err, probeTimeoutMs, runtime.modelUrl);
+    }
+  }
+
+  async function modelFetch(
+    input: Parameters<typeof undiciFetch>[0],
+    init?: Parameters<typeof undiciFetch>[1],
+  ): Promise<Response | Awaited<ReturnType<typeof undiciFetch>>> {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
+    const isChatCompletion = /\/chat\/completions(?:\?|$)/.test(url);
+
+    if (runtime.mode === 'offline-fallback') {
+      return createSyntheticChatResponse(typeof init?.body === 'string' ? init.body : '');
+    }
+
+    if (runtime.mode === 'cloud') {
+      const cloudInit = runtime.apiKey ? withBearerAuth(init, runtime.apiKey) : init;
+      for (let attempt = 1; ; attempt++) {
+        const res = await doFetch(input, { ...cloudInit, dispatcher });
+        if (res.ok) return res;
+        if (attempt === 1 && (res.status === 429 || res.status === 503 || res.status >= 500)) {
+          console.warn(`[eve] cloud model server answered ${res.status}; retrying once in ${retryDelayMs / 1000} s`);
+          await res.body?.cancel().catch(() => {});
+          await new Promise((r) => setTimeout(r, retryDelayMs));
+          continue;
+        }
+        return res;
+      }
+    }
+
+    const down = await probeModelServer();
+    if (down) {
+      if (runtime.allowUnreachableFallback && isChatCompletion) {
+        console.warn(`[eve] local model unreachable (${down}); returning graceful offline fallback message`);
+        return createSyntheticChatResponse(typeof init?.body === 'string' ? init.body : '');
+      }
+      throw unavailable(down);
+    }
+
+    const tunedInit =
+      init && typeof init.body === 'string' && isChatCompletion
+        ? { ...init, body: tuneLocalModelRequest(init.body) }
+        : init;
+
+    for (let attempt = 1; ; attempt++) {
+      let res: Awaited<ReturnType<typeof undiciFetch>>;
+      try {
+        res = await doFetch(input, { ...tunedInit, dispatcher });
+      } catch (err) {
+        if (isAbort(err, tunedInit as RequestInit)) throw err;
+        probedOkAt = 0;
+        const why = describeFailure(err, MODEL_TIMEOUT_MS, runtime.modelUrl);
+        if (runtime.allowUnreachableFallback && isChatCompletion) {
+          console.warn(`[eve] local model connection failed (${why}); returning graceful offline fallback message`);
+          return createSyntheticChatResponse(typeof init?.body === 'string' ? init.body : '');
+        }
+        throw unavailable(why);
+      }
+      if (res.ok) {
+        const ct = res.headers.get('content-type') ?? '';
+        if (attempt === 1 && /application\/json/i.test(ct) && isChatCompletion) {
+          const text = await res.clone().text().catch(() => '');
+          if (isEmptyCompletion(text)) {
+            console.warn(`[eve] local model returned an empty completion; retrying once in ${retryDelayMs / 1000} s`);
+            await res.body?.cancel().catch(() => {});
+            await new Promise((r) => setTimeout(r, retryDelayMs));
+            continue;
+          }
+        }
+        return res;
+      }
+      if (!(res.status === 400 || res.status === 429 || res.status >= 500)) return res;
+      const body = await res.clone().text().catch(() => '');
+      const full = CONTEXT_FULL_RE.test(body);
+      const busy = !full && (res.status === 429 || res.status === 503 || BUSY_RE.test(body));
+      const broken = !full && !busy && ENGINE_ERROR_RE.test(body);
+      if (!full && !busy && !broken) return res;
+      const kind = full ? 'context full' : busy ? 'busy' : 'engine error';
+      if (attempt === 1) {
+        console.warn(`[eve] local model server answered ${res.status} (${kind}); retrying once in ${retryDelayMs / 1000} s`);
+        await res.body?.cancel().catch(() => {});
+        await new Promise((r) => setTimeout(r, retryDelayMs));
+        continue;
+      }
+      if (broken) {
+        probedOkAt = 0;
+        throw unavailable(`its engine failed: ${(/"message\\?":\\?"([^"\\]+)/.exec(body)?.[1] || body).slice(0, 120)}`);
+      }
+      throw new Error(
+        full
+          ? `${MODEL_UNAVAILABLE} right now: the local model's 32K context is full. Start a new chat if this one is long, or try again in a minute.`
+          : `${MODEL_UNAVAILABLE} right now: the local model is busy with another request (HTTP ${res.status}). Try again in a minute.`,
+      );
+    }
+  }
+
+  return modelFetch as unknown as typeof fetch;
+}
+
+const localFetch = createModelFetch();
 
 const list = (raw: string | undefined) =>
   (raw ?? '')
@@ -227,7 +296,7 @@ const list = (raw: string | undefined) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** `ollama/…` entries from an old configuration are dropped: Ollama was retired on 2026-12-10. */
+/** `ollama/…` entries from an old configuration are dropped in local mode: Ollama was retired on 2026-12-10. */
 const localOnly = (entries: string[]) =>
   entries.filter((entry) => {
     if (!/^ollama\//i.test(entry)) return true;
@@ -235,9 +304,12 @@ const localOnly = (entries: string[]) =>
     return false;
   });
 
-export const EVE_MODEL = localOnly([process.env.EVE_MODEL?.trim() || ''])[0] || DEFAULT_MODEL;
+export const EVE_MODEL =
+  EVE_MODE === 'cloud'
+    ? process.env.EVE_MODEL?.trim() || RUNTIME.defaultModel
+    : localOnly([process.env.EVE_MODEL?.trim() || ''])[0] || DEFAULT_LOCAL_MODEL;
 
-const fallbacks = localOnly(list(process.env.EVE_FALLBACK_MODELS));
+const fallbacks = EVE_MODE === 'cloud' ? list(process.env.EVE_FALLBACK_MODELS) : localOnly(list(process.env.EVE_FALLBACK_MODELS));
 
 /** Primary first, then fallbacks, no duplicates. Never empty. */
 export const MODEL_CHAIN: readonly string[] = [...new Set([EVE_MODEL, ...fallbacks])];
@@ -256,17 +328,24 @@ export const contextWindowFor = (model: string): number => {
 export const clampIndex = (i: number): number => (Number.isFinite(i) && i > 0 ? Math.min(Math.trunc(i), MODEL_CHAIN.length - 1) : 0);
 
 /** `pack-of-pups-exact` (or legacy `bionic/…`, `local/…`, `model-guard/…`) → engine and model id. */
-export function parseModel(entry: string): { engine: 'local'; modelId: string } {
+export function parseModel(entry: string): { engine: 'local' | 'cloud'; modelId: string } {
+  if (EVE_MODE === 'cloud') {
+    return { engine: 'cloud', modelId: entry };
+  }
   return { engine: 'local', modelId: entry.replace(/^(?:local|model-guard|bionic)\//i, '') };
 }
 
-let localProvider: ReturnType<typeof createOpenAICompatible> | undefined;
+let activeProvider: ReturnType<typeof createOpenAICompatible> | undefined;
 
 function provider() {
-  // Model Guard listens on loopback and needs no API key or X-Model-Guard header on /v1/*.
-  // includeUsage asks for token counts in the stream.
-  localProvider ??= createOpenAICompatible({ name: 'local', baseURL: MODEL_URL, includeUsage: true, fetch: localFetch });
-  return localProvider;
+  activeProvider ??= createOpenAICompatible({
+    name: EVE_MODE === 'cloud' ? 'cloud' : 'local',
+    baseURL: MODEL_URL,
+    ...(EVE_API_KEY ? { apiKey: EVE_API_KEY } : {}),
+    includeUsage: true,
+    fetch: localFetch,
+  });
+  return activeProvider;
 }
 
 /**

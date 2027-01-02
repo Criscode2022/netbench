@@ -12,6 +12,8 @@
   ],
   "scripts": {
     "build": "npm run build -w @netbench/engine && npm run build -w @netbench/api --if-present && npm run build -w @netbench/web --if-present",
+    "build:api": "npm run build -w @netbench/engine && npm run build -w @netbench/api",
+    "build:eve": "npm run build -w @netbench/eve-agent",
     "test": "npm test -w @netbench/engine && npm test -w @netbench/api --if-present",
     "test:engine": "npm test -w @netbench/engine",
     "test:api": "npm test -w @netbench/api --if-present",

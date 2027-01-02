@@ -2,7 +2,7 @@ import { defineTool } from 'eve/tools';
 import { z } from 'zod';
 import { resolveOptionalLabId } from '../lib/lab-session.ts';
 import { API, RETRIES, TIMEOUT_MS, apiHealth, nest } from '../lib/nest.ts';
-import { MODEL_CHAIN, currentIndex } from '../lib/model.ts';
+import { EVE_MODE, MODEL_CHAIN, currentIndex } from '../lib/model.ts';
 
 /**
  * Read-only diagnostics: is the NetBench API reachable, which build is it, does it know this lab session, and which
@@ -35,7 +35,7 @@ export default defineTool({
     return {
       api: { url: API, ...health, retriesPerCall: RETRIES, timeoutMs: TIMEOUT_MS },
       session,
-      model: { current: MODEL_CHAIN[idx], position: `${idx + 1}/${MODEL_CHAIN.length}`, chain: MODEL_CHAIN },
+      model: { mode: EVE_MODE, current: MODEL_CHAIN[idx], position: `${idx + 1}/${MODEL_CHAIN.length}`, chain: MODEL_CHAIN },
       verdict: !health.ok
         ? 'The NetBench API is down or unreachable — this is a platform problem, not a lab problem. Tell the user to retry in a minute.'
         : outdated
